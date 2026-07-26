@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, Mail, MoreVertical, Trash2 } from 'lucide-react';
+import { ChevronDown, MoreVertical, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -45,12 +45,12 @@ export function GmailAccountCard({
   const dominantStatus: 'ready' | 'cooling' =
     summary.hasReady ? 'ready' : 'cooling';
 
-  // Border highlight: green if any ready, orange if all cooling
+  // Crimson border highlight accents
   const highlightBorder = summary.hasReady
-    ? 'border-l-2 border-l-success/50'
+    ? 'border-l-4 border-l-primary'
     : summary.allCooling
-    ? 'border-l-2 border-l-warning/50'
-    : 'border-l-2 border-l-transparent';
+    ? 'border-l-4 border-l-primary/40'
+    : 'border-l-4 border-l-transparent';
 
   return (
     <motion.div
@@ -59,7 +59,7 @@ export function GmailAccountCard({
       transition={{ duration: 0.35, delay: 0.04 * index, ease: 'easeOut' }}
       className={cn(
         'rounded-xl border border-border bg-card shadow-card',
-        'transition-colors hover:border-border/70',
+        'transition-colors hover:border-primary/40',
         highlightBorder
       )}
     >
@@ -80,17 +80,16 @@ export function GmailAccountCard({
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl'
         )}
       >
-        <Avatar className="h-10 w-10 shrink-0 rounded-xl border border-border">
-          <AvatarFallback className="rounded-xl bg-secondary text-xs font-semibold text-foreground">
+        <Avatar className="h-10 w-10 shrink-0 rounded-xl border border-border/80">
+          <AvatarFallback className="rounded-xl bg-primary/10 text-xs font-bold text-rose-300">
             {initialsFromEmail(account.email)}
           </AvatarFallback>
         </Avatar>
 
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <Mail className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{account.email}</p>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            <p className="truncate text-sm font-semibold tracking-tight">{account.email}</p>
+            <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
               {summary.label}
             </p>
           </div>

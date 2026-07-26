@@ -26,6 +26,9 @@ export function getProgressPercent(
   tracker: ServiceTracker,
   now: Date = new Date()
 ): number {
+  if (Number.isFinite(tracker.progressPercentage)) {
+    return Math.min(100, Math.max(0, Math.round(tracker.progressPercentage)));
+  }
   if (!tracker.lastLimitHitAt || !tracker.restoreAt) return 0;
   const start = new Date(tracker.lastLimitHitAt);
   const end = new Date(tracker.restoreAt);
@@ -163,8 +166,13 @@ export function getAccountSummary(account: GmailAccount): AccountSummary {
   const allCooling = cooling.length === account.trackers.length && account.trackers.length > 0;
 
   let label: string;
-  if (nextAvailable) {
-    label = `Available: ${nextAvailable}`;
+  if (hasReady) {
+    const names = ready.map((t) => t.provider.name);
+    if (names.length === 1) {
+      label = `Available: ${names[0]}`;
+    } else {
+      label = `Available: ${names.join(', ')}`;
+    }
   } else if (allCooling) {
     const soonest = cooling
       .filter((t) => t.restoreAt)

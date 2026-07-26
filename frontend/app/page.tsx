@@ -50,7 +50,7 @@ export default function DashboardPage() {
     null
   );
   const [confirmKind, setConfirmKind] = useState<
-    'restart' | 'clear' | 'delete' | 'tracker-delete'
+    'restart' | 'clear' | 'delete'
   >('restart');
 
   const { query, setQuery, filter, setFilter, sort, setSort, filtered } =
@@ -152,13 +152,6 @@ export default function DashboardPage() {
     setConfirmOpen(true);
   }, []);
 
-  // --- Delete tracker ---
-  const openTrackerDelete = useCallback((tracker: ServiceTracker) => {
-    setConfirmTracker(tracker);
-    setConfirmKind('tracker-delete');
-    setConfirmOpen(true);
-  }, []);
-
   const handleConfirm = useCallback(async () => {
     if (confirmKind === 'delete') {
       await handleDeleteConfirm();
@@ -180,12 +173,6 @@ export default function DashboardPage() {
         upsertTracker(id, () => updated);
         toast.success('Timer cleared.', {
           description: `${providerName} is now available.`,
-        });
-      } else if (confirmKind === 'tracker-delete') {
-        // Optimistic removal of the tracker from its account
-        upsertTracker(id, (t) => ({ ...t, email: '__removed__' }));
-        toast.success('Tracker deleted.', {
-          description: `${providerName} removed.`,
         });
       }
     } catch (err) {
@@ -216,13 +203,6 @@ export default function DashboardPage() {
           confirmLabel: 'Clear',
           destructive: true,
         }
-      : confirmKind === 'tracker-delete'
-      ? {
-          title: 'Delete Tracker',
-          description: `Remove the ${confirmTracker?.provider.name} tracker from this account. This cannot be undone.`,
-          confirmLabel: 'Delete',
-          destructive: true,
-        }
       : {
           title: 'Delete Account',
           description: `Remove ${confirmAccount?.email} and all its trackers. This cannot be undone.`,
@@ -232,7 +212,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <TopNav />
+      <TopNav accounts={accounts} />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -267,7 +247,6 @@ export default function DashboardPage() {
                 onRestart={openRestart}
                 onClear={openClear}
                 onDelete={openDelete}
-                onTrackerDelete={openTrackerDelete}
               />
             </>
           )}

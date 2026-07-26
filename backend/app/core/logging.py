@@ -28,4 +28,4 @@ def configure_logging(settings: Settings) -> None:
     )
 
 
-logger = logging.getLogger("limitly")
+logger = logging.getLogger("lemitly")

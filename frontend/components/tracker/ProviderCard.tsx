@@ -77,13 +77,13 @@ export function ProviderCard({
 
       {/* Row 2 — Countdown (primary info) */}
       <div className="mt-4 flex items-baseline justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
           {hasCooldown ? 'Restores In' : 'Status'}
         </span>
         {hasCooldown ? (
-          <Countdown tracker={tracker} className="text-lg" />
+          <Countdown tracker={tracker} className="text-lg font-bold text-rose-400" />
         ) : (
-          <span className="text-lg font-semibold text-success">
+          <span className="text-lg font-bold text-rose-400">
             Available Now
           </span>
         )}

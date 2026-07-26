@@ -28,11 +28,18 @@ export interface ServiceTracker {
   restoreAt: string | null;
   /** Authoritative status from the backend. Never computed on the frontend. */
   status: TrackerStatus;
+  /** Authoritative remaining seconds from the backend response. */
+  remainingSeconds: number;
+  /** Authoritative progress percentage from the backend response. */
+  progressPercentage: number;
 }
 
 export interface GmailAccount {
   id: string;
   email: string;
+  nickname: string | null;
+  createdAt: string;
+  updatedAt: string;
   trackers: ServiceTracker[];
 }
 

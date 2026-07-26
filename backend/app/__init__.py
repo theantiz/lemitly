@@ -1,1 +1,1 @@
-"""Limitly backend application package."""
+"""Lemitly backend application package."""

@@ -1,10 +1,10 @@
 export const APP = {
-  name: 'Limitly',
+  name: 'Lemitly',
   tagline: 'Track AI subscription rate limits effortlessly.',
 } as const;
 
 export const USER = {
   name: 'Alex Carter',
-  email: 'alex@limitly.app',
+  email: 'alex@lemitly.app',
   initials: 'AC',
 } as const;

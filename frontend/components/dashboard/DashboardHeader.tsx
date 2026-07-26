@@ -27,7 +27,7 @@ export function DashboardHeader({
         </Button>
         <Button onClick={onAddGmail}>
           <Plus className="h-4 w-4" />
-          Add Gmail
+          Add Mail
         </Button>
       </div>
     </div>

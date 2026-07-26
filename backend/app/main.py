@@ -23,22 +23,22 @@ from app.services.provider_service import ProviderService
 
 settings = get_settings()
 configure_logging(settings)
-logger = logging.getLogger("limitly.main")
+logger = logging.getLogger("lemitly.main")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    logger.info("Starting Limitly API")
+    logger.info("Starting Lemitly API")
     async with AsyncSessionLocal() as db:
         service = ProviderService(db, ProviderRepository(db))
         await service.seed_default_providers()
     yield
-    logger.info("Shutting down Limitly API")
+    logger.info("Shutting down Lemitly API")
 
 
 app = FastAPI(
-    title="Limitly API",
-    description="Production FastAPI backend for Limitly cooldown trackers.",
+    title="Lemitly API",
+    description="Production FastAPI backend for Lemitly cooldown trackers.",
     version="1.0.0",
     lifespan=lifespan,
 )

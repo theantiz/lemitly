@@ -1,6 +1,6 @@
-# Limitly Backend
+# Lemitly Backend
 
-Production FastAPI backend for Limitly, a SaaS cooldown tracker.
+Production FastAPI backend for Lemitly, a SaaS cooldown tracker.
 
 ## Stack
 
@@ -14,27 +14,43 @@ Production FastAPI backend for Limitly, a SaaS cooldown tracker.
 
 ## Run Locally
 
+### Docker
+
+Start Docker Desktop first. Then run:
+
 ```bash
-cp .env.example .env
 docker compose up --build
 ```
 
-Apply migrations when the database is running:
+The API container runs Alembic migrations automatically before starting Uvicorn. Docker Compose provides its own database URL, so `.env` is not required for Docker.
+Swagger is available at `http://localhost:8000/docs`.
 
-```bash
-alembic upgrade head
+If you see this error, Docker Desktop is not running:
+
+```text
+failed to connect to the docker API ... docker.sock: no such file or directory
 ```
 
-Run without Docker:
+### Without Docker
+
+Create the local PostgreSQL role/database once:
+
+```bash
+psql postgres -f scripts/create_local_db.sql
+```
+
+Then run migrations and the API:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Swagger is available at `http://localhost:8000/docs`.
+If Alembic says `role "lemitly" does not exist`, run the `psql postgres -f scripts/create_local_db.sql` command above.
 
 ## API
 

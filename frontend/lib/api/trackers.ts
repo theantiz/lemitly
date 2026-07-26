@@ -10,7 +10,7 @@ import type { ServiceTracker } from '@/types';
 export const trackersApi = {
   /** List all trackers. */
   list() {
-    return api.get<ApiTracker[]>('/trackers').then((data) => data.map(mapTracker));
+    return api.get<ApiTracker[]>('/trackers').then((data) => data.map((t) => mapTracker(t)));
   },
 
   /** Fetch a single tracker by id. */

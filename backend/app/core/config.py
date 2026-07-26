@@ -11,12 +11,12 @@ load_dotenv()
 class Settings(BaseModel):
     """Runtime settings loaded from environment variables."""
 
-    app_name: str = Field(default="Limitly API")
+    app_name: str = Field(default="Lemitly API")
     app_env: str = Field(default="development")
     debug: bool = Field(default=False)
     api_v1_prefix: str = Field(default="/api/v1")
     database_url: str = Field(
-        default="postgresql+asyncpg://limitly:limitly@localhost:5432/limitly"
+        default="postgresql+asyncpg://lemitly:lemitly@localhost:5432/lemitly"
     )
     cors_origins: list[str] = Field(
         default_factory=lambda: [
@@ -30,13 +30,13 @@ class Settings(BaseModel):
     def from_env(cls) -> "Settings":
         origins = os.getenv("CORS_ORIGINS")
         return cls(
-            app_name=os.getenv("APP_NAME", "Limitly API"),
+            app_name=os.getenv("APP_NAME", "Lemitly API"),
             app_env=os.getenv("APP_ENV", "development"),
             debug=os.getenv("DEBUG", "false").lower() == "true",
             api_v1_prefix=os.getenv("API_V1_PREFIX", "/api/v1"),
             database_url=os.getenv(
                 "DATABASE_URL",
-                "postgresql+asyncpg://limitly:limitly@localhost:5432/limitly",
+                "postgresql+asyncpg://lemitly:lemitly@localhost:5432/lemitly",
             ),
             cors_origins=[
                 origin.strip()

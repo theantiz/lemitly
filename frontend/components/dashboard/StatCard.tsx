@@ -11,13 +11,12 @@ interface StatCardProps {
 }
 
 const STATUS_ICON_CLASS: Record<StatItem['status'], string> = {
-  ready: 'text-success bg-success/10',
-  cooling: 'text-warning bg-warning/10',
-  total: 'text-primary bg-primary/10',
+  ready: 'text-rose-300 bg-primary/10 border border-primary/20',
+  cooling: 'text-rose-300/80 bg-secondary border border-border',
+  total: 'text-rose-300 bg-primary/10 border border-primary/20',
 };
 
 export function StatCard({ stat, index }: StatCardProps) {
-  const Icon = stat.icon;
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
@@ -26,21 +25,11 @@ export function StatCard({ stat, index }: StatCardProps) {
       whileHover={{ y: -3 }}
     >
       <Card className="group relative overflow-hidden p-5 transition-shadow hover:shadow-card-hover">
-        <div className="flex items-start justify-between">
-          <span
-            className={cn(
-              'flex h-10 w-10 items-center justify-center rounded-xl',
-              STATUS_ICON_CLASS[stat.status]
-            )}
-          >
-            <Icon className="h-5 w-5" />
-          </span>
-        </div>
-        <div className="mt-4">
-          <p className="text-3xl font-semibold tracking-tight tabular-nums">
+        <div>
+          <p className="text-3xl font-bold tracking-tight tabular-nums">
             {stat.value}
           </p>
-          <p className="mt-1 text-sm font-medium text-foreground/90">
+          <p className="mt-1 text-sm font-semibold text-foreground/90">
             {stat.label}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">

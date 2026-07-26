@@ -23,7 +23,7 @@ function StatOverviewComponent({ accounts }: StatOverviewProps) {
       value: accounts.length,
       icon: Users,
       status: 'total',
-      description: 'Gmail connected',
+      description: 'Mail connected',
     },
     {
       id: 'providers',

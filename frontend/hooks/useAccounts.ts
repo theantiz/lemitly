@@ -54,9 +54,14 @@ export function useAccounts(): UseAccountsResult {
       setAccounts((prev) =>
         prev.map((account) => ({
           ...account,
-          trackers: account.trackers.map((t) =>
-            t.id === trackerId ? updater(t) : t
-          ),
+          trackers: account.trackers.map((t) => {
+            if (t.id !== trackerId) return t;
+            const next = updater(t);
+            return {
+              ...next,
+              email: next.email || t.email,
+            };
+          }),
         }))
       );
     },

@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from app.exceptions.custom import AppException
 
 
-logger = logging.getLogger("limitly.exceptions")
+logger = logging.getLogger("lemitly.exceptions")
 
 
 async def app_exception_handler(

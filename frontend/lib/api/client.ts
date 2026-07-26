@@ -1,4 +1,4 @@
-import type { ApiTracker } from '@/types/api';
+import type { ApiEnvelope } from '@/types/api';
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1';
@@ -109,7 +109,16 @@ export async function apiRequest<T>(
     return undefined as unknown as T;
   }
 
-  return (await response.json()) as T;
+  const payload = (await response.json()) as T | ApiEnvelope<T>;
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'success' in payload &&
+    'data' in payload
+  ) {
+    return (payload as ApiEnvelope<T>).data;
+  }
+  return payload as T;
 }
 
 /** Convenience verb helpers. */

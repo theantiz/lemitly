@@ -1,17 +1,7 @@
-'use client';
-
-import { lazy, Suspense, type ComponentType, type SVGProps } from 'react';
-import { Boxes } from 'lucide-react';
+import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/utils';
-
-const CodexLogo = lazy(() =>
-  import('./logos/CodexLogo').then((m) => ({ default: m.CodexLogo }))
-);
-const AntigravityLogo = lazy(() =>
-  import('./logos/AntigravityLogo').then((m) => ({
-    default: m.AntigravityLogo,
-  }))
-);
+import { CodexLogo } from './logos/CodexLogo';
+import { AntigravityLogo } from './logos/AntigravityLogo';
 
 type LogoComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -33,24 +23,29 @@ interface ProviderLogoProps {
   className?: string;
 }
 
-function LogoFallback({ size }: { size: keyof typeof SIZE_CLASS }) {
+function LogoFallback({ providerId, size }: { providerId: string; size: keyof typeof SIZE_CLASS }) {
+  const code = providerId.slice(0, 2).toUpperCase();
   return (
-    <Boxes
-      className={cn(SIZE_CLASS[size], 'text-muted-foreground')}
-      aria-hidden="true"
-    />
+    <span
+      className={cn(
+        SIZE_CLASS[size],
+        'flex items-center justify-center font-mono text-xs font-bold tracking-tight text-primary-foreground bg-primary/20 rounded'
+      )}
+      aria-label={providerId}
+    >
+      {code}
+    </span>
   );
 }
 
 /**
  * Renders the official brand logo for a provider based on its slug.
- * Logos are lazy-loaded code-split chunks so they don't bloat the main bundle.
  * Unknown/custom providers fall back to a generic icon.
  *
  * To add a new provider:
  *   1. Add a logo component in components/providers/logos/
  *   2. Add a config entry in constants/providers.ts
- *   3. Register the lazy import here
+ *   3. Import and register it in `LOGO_MAP` here
  */
 export function ProviderLogo({
   providerId,
@@ -60,15 +55,13 @@ export function ProviderLogo({
   const Logo = LOGO_MAP[providerId];
 
   if (!Logo) {
-    return <LogoFallback size={size} />;
+    return <LogoFallback providerId={providerId} size={size} />;
   }
 
   return (
-    <Suspense fallback={<LogoFallback size={size} />}>
-      <Logo
-        className={cn(SIZE_CLASS[size], className)}
-        role="img"
-      />
-    </Suspense>
+    <Logo
+      className={cn(SIZE_CLASS[size], className)}
+      role="img"
+    />
   );
 }

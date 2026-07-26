@@ -1,8 +1,14 @@
 services:
   api:
     build: .
-    env_file:
-      - .env
+    environment:
+      APP_NAME: Lemitly API
+      APP_ENV: development
+      DEBUG: "false"
+      LOG_LEVEL: INFO
+      API_V1_PREFIX: /api/v1
+      DATABASE_URL: postgresql+asyncpg://lemitly:lemitly@db:5432/lemitly
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
     ports:
       - "8000:8000"
     depends_on:
@@ -12,15 +18,15 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_DB: limitly
-      POSTGRES_USER: limitly
-      POSTGRES_PASSWORD: limitly
+      POSTGRES_DB: lemitly
+      POSTGRES_USER: lemitly
+      POSTGRES_PASSWORD: lemitly
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U limitly -d limitly"]
+      test: ["CMD-SHELL", "pg_isready -U lemitly -d lemitly"]
       interval: 5s
       timeout: 5s
       retries: 10

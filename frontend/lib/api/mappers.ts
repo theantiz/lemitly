@@ -8,25 +8,28 @@ export function mapStatus(status: ApiTrackerStatus): TrackerStatus {
 }
 
 export function mapProvider(api: ApiTracker['provider']): Provider {
-  const config = getProviderConfig(api.id);
+  const providerId = api.slug || api.id;
+  const config = getProviderConfig(providerId);
   // Prefer the config (richer display name) but fall back to the API payload.
   return {
-    id: (api.id as Provider['id']) ?? 'custom',
+    id: (providerId as Provider['id']) ?? 'custom',
     name: config?.name ?? api.name,
     cooldownDays: api.cooldown_days,
   };
 }
 
 /** Map a single API tracker to the domain type used across the UI. */
-export function mapTracker(api: ApiTracker): ServiceTracker {
+export function mapTracker(api: ApiTracker, email = ''): ServiceTracker {
   return {
     id: String(api.id),
-    email: api.email,
+    email,
     provider: mapProvider(api.provider),
-    cooldownDays: api.cooldown_days,
+    cooldownDays: api.provider.cooldown_days,
     lastLimitHitAt: api.last_limit_hit_at,
     restoreAt: api.restore_at,
     status: mapStatus(api.status),
+    remainingSeconds: api.remaining_seconds,
+    progressPercentage: api.progress_percentage,
   };
 }
 
@@ -34,6 +37,9 @@ export function mapAccount(api: ApiAccount): GmailAccount {
   return {
     id: String(api.id),
     email: api.email,
-    trackers: api.trackers.map(mapTracker),
+    nickname: api.nickname,
+    createdAt: api.created_at,
+    updatedAt: api.updated_at,
+    trackers: api.trackers.map((tracker) => mapTracker(tracker, api.email)),
   };
 }

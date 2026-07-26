@@ -69,35 +69,100 @@ export function AccountSection({
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Gmail Accounts
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          Mail Accounts
         </h2>
+        {filter !== 'all' && (
+          <button
+            type="button"
+            onClick={() => onFilterChange('all')}
+            className="text-xs text-rose-400 hover:text-rose-300 transition-colors font-medium"
+          >
+            Clear filter ×
+          </button>
+        )}
       </div>
 
-      {/* Search + Sort */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1 max-w-sm">
+      {/* Search + Controls row */}
+      <div className="flex items-center gap-2">
+        {/* Search */}
+        <div className="relative flex-1">
           <SearchIcon />
           <Input
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Search Gmail or Provider"
-            className="h-9 rounded-lg pl-9"
-            aria-label="Search Gmail or Provider"
+            placeholder="Search by email or provider…"
+            className="h-9 rounded-lg pl-9 pr-3 bg-secondary/40 border-border/60 focus:border-primary/50 text-sm placeholder:text-muted-foreground/60"
+            aria-label="Search Mail or Provider"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => onQueryChange('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Clear search"
+            >
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          )}
         </div>
+
+        {/* Filter dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-9 gap-2">
-              <ArrowUpDown className="h-3.5 w-3.5" />
-              {sortLabel}
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn(
+                'h-9 gap-1.5 px-3 text-sm border-border/60 shrink-0',
+                filter !== 'all' && 'border-primary/50 text-rose-400'
+              )}
+            >
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />
+              </svg>
+              {FILTERS.find(f => f.value === filter)?.label ?? 'Filter'}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-40">
+            {FILTERS.map((f) => (
+              <DropdownMenuItem
+                key={f.value}
+                onClick={() => onFilterChange(f.value)}
+                className={cn(
+                  'flex items-center justify-between text-sm',
+                  filter === f.value && 'text-rose-400'
+                )}
+              >
+                {f.label}
+                {filter === f.value && (
+                  <Check className="h-3.5 w-3.5 text-rose-400" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Sort dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 px-3 text-sm border-border/60 shrink-0"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{sortLabel}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuRadioGroup value={sort} onValueChange={(v) => onSortChange(v as AccountSort)}>
               {SORTS.map((s) => (
-                <DropdownMenuRadioItem key={s.value} value={s.value}>
+                <DropdownMenuRadioItem key={s.value} value={s.value} className="text-sm">
                   {s.label}
                 </DropdownMenuRadioItem>
               ))}
@@ -106,36 +171,7 @@ export function AccountSection({
         </DropdownMenu>
       </div>
 
-      {/* Filter chips */}
-      <div className="flex items-center gap-2">
-        {FILTERS.map((f) => {
-          const active = filter === f.value;
-          return (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => onFilterChange(f.value)}
-              aria-pressed={active}
-              className={cn(
-                'relative rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                active
-                  ? 'text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-              )}
-            >
-              {active && (
-                <motion.span
-                  layoutId="filter-chip"
-                  className="absolute inset-0 rounded-full bg-primary"
-                  transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-                />
-              )}
-              <span className="relative z-10">{f.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
+      {/* Account list */}
       {accounts.length === 0 ? (
         hasQuery || filter !== 'all' ? (
           <SearchEmpty query={query} />

@@ -3,25 +3,40 @@
 
 export type ApiTrackerStatus = 'READY' | 'COOLDOWN';
 
+export interface ApiEnvelope<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}
+
 export interface ApiProvider {
   id: string;
   name: string;
+  slug: string;
   cooldown_days: number;
+  logo: string;
+  brand_color: string;
+  website?: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ApiTracker {
   id: string;
-  email: string;
   provider: ApiProvider;
-  cooldown_days: number;
   last_limit_hit_at: string | null;
   restore_at: string | null;
+  remaining_seconds: number;
+  progress_percentage: number;
   status: ApiTrackerStatus;
 }
 
 export interface ApiAccount {
   id: string;
   email: string;
+  nickname: string | null;
+  created_at: string;
+  updated_at: string;
   trackers: ApiTracker[];
 }
 
@@ -38,5 +53,6 @@ export interface ApiEditCooldownRequest {
 }
 
 export interface ApiHealth {
-  status: string;
+  success: boolean;
+  message: string;
 }
