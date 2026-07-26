@@ -64,6 +64,13 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
                     logo="",
                     brand_color="#8B5CF6",
                 ),
+                Provider(
+                    name="Cursor",
+                    slug="cursor",
+                    cooldown_days=31,
+                    logo="",
+                    brand_color="#171717",
+                ),
             ]
         )
         await session.commit()

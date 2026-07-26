@@ -2,12 +2,14 @@ import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/utils';
 import { CodexLogo } from './logos/CodexLogo';
 import { AntigravityLogo } from './logos/AntigravityLogo';
+import { CursorLogo } from './logos/CursorLogo';
 
 type LogoComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 const LOGO_MAP: Record<string, LogoComponent> = {
   codex: CodexLogo as unknown as LogoComponent,
   antigravity: AntigravityLogo as unknown as LogoComponent,
+  cursor: CursorLogo as unknown as LogoComponent,
 };
 
 const SIZE_CLASS = {

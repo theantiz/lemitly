@@ -30,6 +30,13 @@ export const PROVIDER_CONFIG: Record<Exclude<ProviderId, 'custom'>, ProviderConf
     cooldownDays: 7,
     website: 'https://antigravity.google',
   },
+  cursor: {
+    slug: 'cursor',
+    name: 'Cursor',
+    accent: 'teal',
+    cooldownDays: 31,
+    website: 'https://cursor.com',
+  },
 };
 
 /** All registered providers as an ordered list. */

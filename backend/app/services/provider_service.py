@@ -23,6 +23,14 @@ DEFAULT_PROVIDERS = (
         "brand_color": "#8B5CF6",
         "website": None,
     },
+    {
+        "name": "Cursor",
+        "slug": "cursor",
+        "cooldown_days": 31,
+        "logo": "",
+        "brand_color": "#171717",
+        "website": None,
+    },
 )
 
 

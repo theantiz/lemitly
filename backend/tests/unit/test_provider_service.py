@@ -10,4 +10,4 @@ async def test_provider_service_lists_seeded_providers(db_session):
 
     providers = await service.list_providers()
 
-    assert {provider.slug for provider in providers} == {"antigravity", "codex"}
+    assert {provider.slug for provider in providers} == {"antigravity", "codex", "cursor"}

@@ -14,7 +14,7 @@ export const accountsApi = {
     return api.get<ApiAccount>(`/accounts/${id}`).then(mapAccount);
   },
 
-  /** Create a Gmail account; backend auto-creates Codex + Antigravity trackers. */
+  /** Create a Gmail account; backend auto-creates default provider trackers. */
   create(input: ApiCreateAccountRequest) {
     return api.post<ApiAccount>('/accounts', input).then(mapAccount);
   },

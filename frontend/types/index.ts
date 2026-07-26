@@ -7,7 +7,7 @@ export type TrackerStatus = 'ready' | 'cooling';
  * string values are allowed so new providers can be added without editing
  * this union — the config + logo registration is the only required step.
  */
-export type ProviderId = 'codex' | 'antigravity' | 'custom' | (string & {});
+export type ProviderId = 'codex' | 'antigravity' | 'cursor' | 'custom' | (string & {});
 
 export interface Provider {
   id: ProviderId;
@@ -47,6 +47,7 @@ export interface NewGmailInput {
   email: string;
   codex: boolean;
   antigravity: boolean;
+  cursor: boolean;
 }
 
 export interface NewManualInput {

@@ -20,10 +20,11 @@ async def test_create_account_creates_tracker_for_each_provider(db_session):
     account = await service.create_account(AccountCreate(email="Jay@Gmail.com"))
 
     assert account.email == "jay@gmail.com"
-    assert len(account.trackers) == 2
+    assert len(account.trackers) == 3
     assert {tracker.provider.slug for tracker in account.trackers} == {
         "codex",
         "antigravity",
+        "cursor",
     }
 
 

@@ -12,7 +12,7 @@ async def test_create_and_get_account(api_client, auth_headers):
     assert create_response.status_code == 201
     created = create_response.json()["data"]
     assert created["email"] == "jay@gmail.com"
-    assert len(created["trackers"]) == 2
+    assert len(created["trackers"]) == 3
 
     get_response = await api_client.get(f"/api/v1/accounts/{created['id']}", headers=auth_headers)
 
