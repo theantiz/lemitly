@@ -10,11 +10,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode;
 
-  constructor(
-    message: string,
-    status: number,
-    code: ApiErrorCode
-  ) {
+  constructor(message: string, status: number, code: ApiErrorCode) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -28,6 +24,7 @@ export type ApiErrorCode =
   | 'not_found'
   | 'validation'
   | 'server'
+  | 'unauthorized'
   | 'unknown';
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
@@ -38,12 +35,57 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   raw?: boolean;
 }
 
-function buildHeaders(init?: HeadersInit): Headers {
+// ── Auth Token Management ──────────────────────────────────────────────────
+
+let accessToken: string | null = null;
+let isRefreshing = false;
+let refreshSubscribers: Array<(token: string | null) => void> = [];
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
+export function getAccessToken() {
+  return accessToken;
+}
+
+/** Get a CSRF token from cookies if one exists (for non-GET requests). */
+function getCsrfToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
+  return match ? decodeURIComponent(match[2]) : null;
+}
+
+function onRefreshed(token: string | null) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+}
+
+function subscribeTokenRefresh(cb: (token: string | null) => void) {
+  refreshSubscribers.push(cb);
+}
+
+// ── Fetch Infrastructure ───────────────────────────────────────────────────
+
+function buildHeaders(init?: HeadersInit, method: string = 'GET'): Headers {
   const headers = new Headers(init);
   if (!headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   headers.set('Accept', 'application/json');
+
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
+  }
+
+  // Include CSRF token for mutating requests if available
+  if (method !== 'GET' && method !== 'HEAD') {
+    const csrf = getCsrfToken();
+    if (csrf) {
+      headers.set('x-csrf-token', csrf);
+    }
+  }
+
   return headers;
 }
 
@@ -54,21 +96,19 @@ function buildUrl(path: string): string {
 }
 
 function classifyError(status: number): ApiErrorCode {
+  if (status === 401) return 'unauthorized';
   if (status === 404) return 'not_found';
   if (status >= 400 && status < 500) return 'validation';
   if (status >= 500) return 'server';
   return 'unknown';
 }
 
-/**
- * Centralized fetch wrapper: base URL, JSON encode/decode, timeout via AbortController,
- * and structured ApiError on failure. Never call fetch directly outside this module.
- */
-export async function apiRequest<T>(
+/** Core fetch wrapper handling single request. */
+async function executeRequest<T>(
   path: string,
-  options: RequestOptions = {}
+  options: RequestOptions
 ): Promise<T> {
-  const { body, timeoutMs = DEFAULT_TIMEOUT_MS, raw, headers, ...rest } = options;
+  const { body, timeoutMs = DEFAULT_TIMEOUT_MS, raw, headers, method, ...rest } = options;
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -77,9 +117,11 @@ export async function apiRequest<T>(
   try {
     response = await fetch(buildUrl(path), {
       ...rest,
-      headers: buildHeaders(headers),
+      method,
+      headers: buildHeaders(headers, method),
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: rest.signal ?? controller.signal,
+      credentials: 'include', // Needed for refresh/CSRF cookies
     });
   } catch (err) {
     clearTimeout(timeoutId);
@@ -100,7 +142,7 @@ export async function apiRequest<T>(
       const errorBody = await response.json();
       detail = errorBody?.detail ?? errorBody?.message ?? detail;
     } catch {
-      // Response had no JSON body — keep the default detail.
+      // no-op
     }
     throw new ApiError(detail, response.status, classifyError(response.status));
   }
@@ -121,6 +163,62 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
+/** Interceptor layer with single-flight refresh logic. */
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {}
+): Promise<T> {
+  try {
+    return await executeRequest<T>(path, options);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      // Don't intercept refresh loops
+      if (path === '/auth/refresh' || path === '/auth/login') {
+        throw error;
+      }
+
+      if (isRefreshing) {
+        // Wait for the in-progress refresh
+        return new Promise<T>((resolve, reject) => {
+          subscribeTokenRefresh((token) => {
+            if (token) {
+              resolve(executeRequest<T>(path, options));
+            } else {
+              reject(error);
+            }
+          });
+        });
+      }
+
+      isRefreshing = true;
+
+      try {
+        const refreshResponse = await executeRequest<any>('/auth/refresh', {
+          method: 'POST',
+        });
+        setAccessToken(refreshResponse.access_token);
+        onRefreshed(refreshResponse.access_token);
+        // Retry original request
+        return await executeRequest<T>(path, options);
+      } catch (refreshError) {
+        setAccessToken(null);
+        onRefreshed(null);
+        
+        // If refresh fails, we should redirect to login on the client.
+        // We can dispatch an event or just do a hard redirect if in browser.
+        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+           window.location.href = '/login';
+        }
+        
+        throw refreshError;
+      } finally {
+        isRefreshing = false;
+      }
+    }
+    throw error;
+  }
+}
+
 /** Convenience verb helpers. */
 export const api = {
   get: <T>(path: string, options?: RequestOptions) =>
@@ -133,7 +231,6 @@ export const api = {
     apiRequest<T>(path, { ...options, method: 'DELETE' }),
 };
 
-/** Friendlier message for an unknown error, used by toast fallbacks. */
 export function describeError(err: unknown): string {
   if (err instanceof ApiError) {
     switch (err.code) {
@@ -142,9 +239,11 @@ export function describeError(err: unknown): string {
       case 'timeout':
         return 'The request took too long. Please try again.';
       case 'not_found':
-        return 'Tracker not found.';
+        return 'Resource not found.';
       case 'server':
         return 'Something went wrong on the server.';
+      case 'unauthorized':
+        return err.message || 'Please log in to continue.';
       case 'validation':
         return err.message || 'Invalid request.';
       default:

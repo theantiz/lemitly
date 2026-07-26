@@ -1,13 +1,16 @@
 import asyncio
 from collections.abc import AsyncGenerator, Generator
+from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.database import Base, get_db
+from app.core.security import create_access_token, hash_password
 from app.main import app
 from app.models.provider import Provider
+from app.models.user import User
 
 
 @pytest.fixture(scope="session")
@@ -29,8 +32,24 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
         await connection.run_sync(Base.metadata.create_all)
 
     async with session_factory() as session:
+        test_user = User(
+            id=uuid4(),
+            email="test@antiz.xyz",
+            password_hash=hash_password("secure-password"),
+            is_active=True,
+            is_verified=True,
+        )
+        other_user = User(
+            id=uuid4(),
+            email="other@antiz.xyz",
+            password_hash=hash_password("secure-password"),
+            is_active=True,
+            is_verified=True,
+        )
         session.add_all(
             [
+                test_user,
+                other_user,
                 Provider(
                     name="Codex",
                     slug="codex",
@@ -48,6 +67,9 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
             ]
         )
         await session.commit()
+        
+        session.test_user = test_user
+        session.other_user = other_user
         yield session
 
     await engine.dispose()
@@ -63,3 +85,25 @@ async def api_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, No
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def test_user(db_session: AsyncSession) -> User:
+    return db_session.test_user
+
+
+@pytest.fixture()
+def other_user(db_session: AsyncSession) -> User:
+    return db_session.other_user
+
+
+@pytest.fixture()
+def auth_headers(test_user: User) -> dict[str, str]:
+    token = create_access_token(test_user.id)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def other_user_headers(other_user: User) -> dict[str, str]:
+    token = create_access_token(other_user.id)
+    return {"Authorization": f"Bearer {token}"}

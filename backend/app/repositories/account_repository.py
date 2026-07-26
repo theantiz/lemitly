@@ -13,6 +13,29 @@ class AccountRepository:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    # ── User-scoped queries (use these in all authenticated endpoints) ─────────
+
+    async def list_by_user(self, user_id: UUID) -> Sequence[Account]:
+        """Return all accounts belonging to the given user."""
+        result = await self.db.execute(
+            select(Account)
+            .where(Account.user_id == user_id)
+            .options(selectinload(Account.trackers).selectinload(Tracker.provider))
+            .order_by(Account.created_at.desc())
+        )
+        return result.scalars().unique().all()
+
+    async def get_by_user_and_id(self, user_id: UUID, account_id: UUID) -> Account | None:
+        """Fetch an account only if it belongs to the given user (IDOR-safe)."""
+        result = await self.db.execute(
+            select(Account)
+            .where(Account.id == account_id, Account.user_id == user_id)
+            .options(selectinload(Account.trackers).selectinload(Tracker.provider))
+        )
+        return result.scalars().unique().one_or_none()
+
+    # ── Legacy unscoped queries (kept for internal / admin use only) ──────────
+
     async def list(self) -> Sequence[Account]:
         result = await self.db.execute(
             select(Account)

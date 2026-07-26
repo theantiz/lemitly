@@ -17,6 +17,7 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useTrackers } from '@/hooks/useTrackers';
 import { describeError } from '@/lib/api/client';
 import { useSearch } from '@/hooks/use-search';
+import { AuthGuard } from '@/components/auth/AuthGuard';
 import type { GmailAccount, NewManualInput, ServiceTracker } from '@/types';
 
 export default function DashboardPage() {
@@ -211,74 +212,76 @@ export default function DashboardPage() {
         };
 
   return (
-    <div className="min-h-screen bg-background">
-      <TopNav accounts={accounts} />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="space-y-8"
-        >
-          <DashboardHeader
-            onAddGmail={() => setGmailOpen(true)}
-            onAddManual={() => setManualOpen(true)}
-          />
+    <AuthGuard>
+      <div className="min-h-screen bg-background">
+        <TopNav accounts={accounts} />
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            className="space-y-8"
+          >
+            <DashboardHeader
+              onAddGmail={() => setGmailOpen(true)}
+              onAddManual={() => setManualOpen(true)}
+            />
 
-          {loading ? (
-            <DashboardSkeleton />
-          ) : error ? (
-            <ErrorState message={error} onRetry={refresh} />
-          ) : (
-            <>
-              <StatOverview accounts={accounts} />
+            {loading ? (
+              <DashboardSkeleton />
+            ) : error ? (
+              <ErrorState message={error} onRetry={refresh} />
+            ) : (
+              <>
+                <StatOverview accounts={accounts} />
 
-              <AccountSection
-                query={query}
-                onQueryChange={setQuery}
-                filter={filter}
-                onFilterChange={setFilter}
-                sort={sort}
-                onSortChange={setSort}
-                accounts={stableFiltered}
-                onAddGmail={() => setGmailOpen(true)}
-                onStartCooldown={openStartCooldown}
-                onEditCooldown={openEditCooldown}
-                onRestart={openRestart}
-                onClear={openClear}
-                onDelete={openDelete}
-              />
-            </>
-          )}
-        </motion.div>
-      </main>
+                <AccountSection
+                  query={query}
+                  onQueryChange={setQuery}
+                  filter={filter}
+                  onFilterChange={setFilter}
+                  sort={sort}
+                  onSortChange={setSort}
+                  accounts={stableFiltered}
+                  onAddGmail={() => setGmailOpen(true)}
+                  onStartCooldown={openStartCooldown}
+                  onEditCooldown={openEditCooldown}
+                  onRestart={openRestart}
+                  onClear={openClear}
+                  onDelete={openDelete}
+                />
+              </>
+            )}
+          </motion.div>
+        </main>
 
-      <AddGmailDialog
-        open={gmailOpen}
-        onOpenChange={setGmailOpen}
-        onCreate={handleAddGmail}
-      />
-      <AddManualDialog
-        open={manualOpen}
-        onOpenChange={setManualOpen}
-        onCreate={handleAddManual}
-      />
-      <CooldownDialog
-        open={cooldownOpen}
-        onOpenChange={setCooldownOpen}
-        tracker={cooldownTracker}
-        mode={cooldownMode}
-        onConfirm={handleCooldownConfirm}
-      />
-      <ConfirmationDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={confirmConfig.title}
-        description={confirmConfig.description}
-        confirmLabel={confirmConfig.confirmLabel}
-        destructive={confirmConfig.destructive}
-        onConfirm={handleConfirm}
-      />
-    </div>
+        <AddGmailDialog
+          open={gmailOpen}
+          onOpenChange={setGmailOpen}
+          onCreate={handleAddGmail}
+        />
+        <AddManualDialog
+          open={manualOpen}
+          onOpenChange={setManualOpen}
+          onCreate={handleAddManual}
+        />
+        <CooldownDialog
+          open={cooldownOpen}
+          onOpenChange={setCooldownOpen}
+          tracker={cooldownTracker}
+          mode={cooldownMode}
+          onConfirm={handleCooldownConfirm}
+        />
+        <ConfirmationDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title={confirmConfig.title}
+          description={confirmConfig.description}
+          confirmLabel={confirmConfig.confirmLabel}
+          destructive={confirmConfig.destructive}
+          onConfirm={handleConfirm}
+        />
+      </div>
+    </AuthGuard>
   );
 }

@@ -31,26 +31,32 @@ If you see this error, Docker Desktop is not running:
 failed to connect to the docker API ... docker.sock: no such file or directory
 ```
 
+Start Docker Desktop and rerun `docker compose up --build`.
+
 ### Without Docker
 
-Create the local PostgreSQL role/database once:
-
-```bash
-psql postgres -f scripts/create_local_db.sql
-```
-
-Then run migrations and the API:
+Create a virtualenv and install dependencies:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-alembic upgrade head
+```
+
+Create/update `.env`, create the local PostgreSQL role/database, and run migrations:
+
+```bash
+./scripts/setup_local.sh
+```
+
+Then run the API:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-If Alembic says `role "lemitly" does not exist`, run the `psql postgres -f scripts/create_local_db.sql` command above.
+If Alembic says `role "lemitly" does not exist`, rerun `./scripts/setup_local.sh`.
+If Alembic says `role "limitly" does not exist`, your `.env` has the old database spelling; `./scripts/setup_local.sh` rewrites it to `lemitly`.
 
 ## API
 

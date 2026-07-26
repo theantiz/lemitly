@@ -8,7 +8,8 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.database import Base
-from app.models import Account, Provider, Tracker  # noqa: F401
+# Import ALL models so Alembic detects all tables
+from app.models import Account, PasswordResetToken, Provider, RefreshSession, Tracker, User  # noqa: F401
 
 
 load_dotenv()
