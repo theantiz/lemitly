@@ -1,0 +1,67 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { accountsApi } from '@/lib/api/accounts';
+import { describeError } from '@/lib/api/client';
+import type { GmailAccount, ServiceTracker } from '@/types';
+
+interface UseAccountsResult {
+  accounts: GmailAccount[];
+  loading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+  addAccount: (email: string) => Promise<GmailAccount>;
+  deleteAccount: (id: string) => Promise<void>;
+  /** Replace a single tracker within the cached accounts. */
+  upsertTracker: (trackerId: string, updater: (t: ServiceTracker) => ServiceTracker) => void;
+}
+
+export function useAccounts(): UseAccountsResult {
+  const [accounts, setAccounts] = useState<GmailAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await accountsApi.list();
+      setAccounts(data);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const addAccount = useCallback(async (email: string) => {
+    const created = await accountsApi.create({ email });
+    setAccounts((prev) => [...prev, created]);
+    return created;
+  }, []);
+
+  const deleteAccount = useCallback(async (id: string) => {
+    await accountsApi.remove(id);
+    setAccounts((prev) => prev.filter((a) => a.id !== id));
+  }, []);
+
+  const upsertTracker = useCallback(
+    (trackerId: string, updater: (t: ServiceTracker) => ServiceTracker) => {
+      setAccounts((prev) =>
+        prev.map((account) => ({
+          ...account,
+          trackers: account.trackers.map((t) =>
+            t.id === trackerId ? updater(t) : t
+          ),
+        }))
+      );
+    },
+    []
+  );
+
+  return { accounts, loading, error, refresh, addAccount, deleteAccount, upsertTracker };
+}

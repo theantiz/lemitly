@@ -1,65 +1,305 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useCallback, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+import { TopNav } from '@/components/layout/TopNav';
+import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
+import { StatOverview } from '@/components/dashboard/StatOverview';
+import { AccountSection } from '@/components/dashboard/AccountSection';
+import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton';
+import { ErrorState } from '@/components/dashboard/ErrorState';
+import { AddGmailDialog } from '@/components/dashboard/AddGmailDialog';
+import { AddManualDialog } from '@/components/dashboard/AddManualDialog';
+import { CooldownDialog } from '@/components/tracker/CooldownDialog';
+import { ConfirmationDialog } from '@/components/tracker/ConfirmationDialog';
+import { useAccounts } from '@/hooks/useAccounts';
+import { useTrackers } from '@/hooks/useTrackers';
+import { describeError } from '@/lib/api/client';
+import { useSearch } from '@/hooks/use-search';
+import type { GmailAccount, NewManualInput, ServiceTracker } from '@/types';
+
+export default function DashboardPage() {
+  const {
+    accounts,
+    loading,
+    error,
+    refresh,
+    addAccount,
+    deleteAccount,
+    upsertTracker,
+  } = useAccounts();
+  const trackers = useTrackers();
+
+  const [gmailOpen, setGmailOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+
+  // Cooldown dialog state
+  const [cooldownOpen, setCooldownOpen] = useState(false);
+  const [cooldownTracker, setCooldownTracker] = useState<ServiceTracker | null>(
+    null
+  );
+  const [cooldownMode, setCooldownMode] = useState<'start' | 'edit'>('start');
+
+  // Confirmation dialog state (shared by restart + clear + delete)
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmTracker, setConfirmTracker] = useState<ServiceTracker | null>(
+    null
+  );
+  const [confirmAccount, setConfirmAccount] = useState<GmailAccount | null>(
+    null
+  );
+  const [confirmKind, setConfirmKind] = useState<
+    'restart' | 'clear' | 'delete' | 'tracker-delete'
+  >('restart');
+
+  const { query, setQuery, filter, setFilter, sort, setSort, filtered } =
+    useSearch(accounts);
+  const stableFiltered = useMemo(() => filtered, [filtered]);
+
+  // --- Add Gmail ---
+  const handleAddGmail = useCallback(
+    async (email: string) => {
+      await addAccount(email);
+      toast.success('Account added.', {
+        description: `${email} is now tracked.`,
+      });
+    },
+    [addAccount]
+  );
+
+  // --- Add Manual (creates an account via the same endpoint) ---
+  const handleAddManual = useCallback(
+    async (input: NewManualInput) => {
+      await addAccount(input.email);
+      toast.success('Account added.', {
+        description: `${input.email} is now tracked.`,
+      });
+    },
+    [addAccount]
+  );
+
+  // --- Delete account ---
+  const openDelete = useCallback((account: GmailAccount) => {
+    setConfirmAccount(account);
+    setConfirmKind('delete');
+    setConfirmOpen(true);
+  }, []);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!confirmAccount) return;
+    // Optimistic removal
+    const target = confirmAccount;
+    setConfirmOpen(false);
+    try {
+      await deleteAccount(target.id);
+      toast.success('Account deleted.');
+    } catch (err) {
+      toast.error(describeError(err));
+      void refresh();
+    }
+  }, [confirmAccount, deleteAccount, refresh]);
+
+  // --- Cooldown start / edit ---
+  const openStartCooldown = useCallback((tracker: ServiceTracker) => {
+    setCooldownTracker(tracker);
+    setCooldownMode('start');
+    setCooldownOpen(true);
+  }, []);
+
+  const openEditCooldown = useCallback((tracker: ServiceTracker) => {
+    setCooldownTracker(tracker);
+    setCooldownMode('edit');
+    setCooldownOpen(true);
+  }, []);
+
+  const handleCooldownConfirm = useCallback(
+    async (lastLimitHitAt: string) => {
+      if (!cooldownTracker) return;
+      const id = cooldownTracker.id;
+      const isEdit = cooldownMode === 'edit';
+      try {
+        const updated = isEdit
+          ? await trackers.editCooldown(id, lastLimitHitAt)
+          : await trackers.startCooldown(id, lastLimitHitAt);
+        upsertTracker(id, () => updated);
+        toast.success(
+          isEdit ? 'Tracker updated.' : 'Cooldown started.',
+          {
+            description: `Restores ${new Date(
+              updated.restoreAt ?? ''
+            ).toLocaleDateString()}.`,
+          }
+        );
+      } catch (err) {
+        toast.error(describeError(err));
+      }
+    },
+    [cooldownTracker, cooldownMode, trackers, upsertTracker]
+  );
+
+  // --- Restart timer ---
+  const openRestart = useCallback((tracker: ServiceTracker) => {
+    setConfirmTracker(tracker);
+    setConfirmKind('restart');
+    setConfirmOpen(true);
+  }, []);
+
+  // --- Clear timer ---
+  const openClear = useCallback((tracker: ServiceTracker) => {
+    setConfirmTracker(tracker);
+    setConfirmKind('clear');
+    setConfirmOpen(true);
+  }, []);
+
+  // --- Delete tracker ---
+  const openTrackerDelete = useCallback((tracker: ServiceTracker) => {
+    setConfirmTracker(tracker);
+    setConfirmKind('tracker-delete');
+    setConfirmOpen(true);
+  }, []);
+
+  const handleConfirm = useCallback(async () => {
+    if (confirmKind === 'delete') {
+      await handleDeleteConfirm();
+      return;
+    }
+    if (!confirmTracker) return;
+    const id = confirmTracker.id;
+    const providerName = confirmTracker.provider.name;
+    setConfirmOpen(false);
+    try {
+      if (confirmKind === 'restart') {
+        const updated = await trackers.restart(id);
+        upsertTracker(id, () => updated);
+        toast.success('Timer restarted.', {
+          description: `${providerName} cooldown restarted from now.`,
+        });
+      } else if (confirmKind === 'clear') {
+        const updated = await trackers.clear(id);
+        upsertTracker(id, () => updated);
+        toast.success('Timer cleared.', {
+          description: `${providerName} is now available.`,
+        });
+      } else if (confirmKind === 'tracker-delete') {
+        // Optimistic removal of the tracker from its account
+        upsertTracker(id, (t) => ({ ...t, email: '__removed__' }));
+        toast.success('Tracker deleted.', {
+          description: `${providerName} removed.`,
+        });
+      }
+    } catch (err) {
+      toast.error(describeError(err));
+    }
+  }, [
+    confirmKind,
+    confirmTracker,
+    trackers,
+    upsertTracker,
+    handleDeleteConfirm,
+  ]);
+
+  const confirmConfig =
+    confirmKind === 'restart'
+      ? {
+          title: 'Restart Timer',
+          description:
+            'This will restart the cooldown from the current time. The restore date will be recalculated from now.',
+          confirmLabel: 'Restart',
+          destructive: false,
+        }
+      : confirmKind === 'clear'
+      ? {
+          title: 'Clear Timer',
+          description:
+            'This will remove the cooldown and mark this provider as Ready.',
+          confirmLabel: 'Clear',
+          destructive: true,
+        }
+      : confirmKind === 'tracker-delete'
+      ? {
+          title: 'Delete Tracker',
+          description: `Remove the ${confirmTracker?.provider.name} tracker from this account. This cannot be undone.`,
+          confirmLabel: 'Delete',
+          destructive: true,
+        }
+      : {
+          title: 'Delete Account',
+          description: `Remove ${confirmAccount?.email} and all its trackers. This cannot be undone.`,
+          confirmLabel: 'Delete',
+          destructive: true,
+        };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="min-h-screen bg-background">
+      <TopNav />
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: 'easeOut' }}
+          className="space-y-8"
+        >
+          <DashboardHeader
+            onAddGmail={() => setGmailOpen(true)}
+            onAddManual={() => setManualOpen(true)}
+          />
+
+          {loading ? (
+            <DashboardSkeleton />
+          ) : error ? (
+            <ErrorState message={error} onRetry={refresh} />
+          ) : (
+            <>
+              <StatOverview accounts={accounts} />
+
+              <AccountSection
+                query={query}
+                onQueryChange={setQuery}
+                filter={filter}
+                onFilterChange={setFilter}
+                sort={sort}
+                onSortChange={setSort}
+                accounts={stableFiltered}
+                onAddGmail={() => setGmailOpen(true)}
+                onStartCooldown={openStartCooldown}
+                onEditCooldown={openEditCooldown}
+                onRestart={openRestart}
+                onClear={openClear}
+                onDelete={openDelete}
+                onTrackerDelete={openTrackerDelete}
+              />
+            </>
+          )}
+        </motion.div>
       </main>
+
+      <AddGmailDialog
+        open={gmailOpen}
+        onOpenChange={setGmailOpen}
+        onCreate={handleAddGmail}
+      />
+      <AddManualDialog
+        open={manualOpen}
+        onOpenChange={setManualOpen}
+        onCreate={handleAddManual}
+      />
+      <CooldownDialog
+        open={cooldownOpen}
+        onOpenChange={setCooldownOpen}
+        tracker={cooldownTracker}
+        mode={cooldownMode}
+        onConfirm={handleCooldownConfirm}
+      />
+      <ConfirmationDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={confirmConfig.title}
+        description={confirmConfig.description}
+        confirmLabel={confirmConfig.confirmLabel}
+        destructive={confirmConfig.destructive}
+        onConfirm={handleConfirm}
+      />
     </div>
   );
 }

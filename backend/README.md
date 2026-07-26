@@ -1,0 +1,151 @@
+# Limitly Backend
+
+Production FastAPI backend for Limitly, a SaaS cooldown tracker.
+
+## Stack
+
+- Python 3.13
+- FastAPI
+- SQLAlchemy 2.0 async
+- PostgreSQL 17 with asyncpg
+- Alembic
+- Pydantic v2
+- pytest
+
+## Run Locally
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Apply migrations when the database is running:
+
+```bash
+alembic upgrade head
+```
+
+Run without Docker:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Swagger is available at `http://localhost:8000/docs`.
+
+## API
+
+All non-health responses use:
+
+```json
+{
+  "success": true,
+  "message": "",
+  "data": {}
+}
+```
+
+Errors use:
+
+```json
+{
+  "success": false,
+  "message": "Tracker not found",
+  "errors": []
+}
+```
+
+### Sample Requests
+
+```bash
+curl http://localhost:8000/api/v1/health
+curl http://localhost:8000/api/v1/providers
+curl http://localhost:8000/api/v1/accounts
+curl -X POST http://localhost:8000/api/v1/accounts \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"jay@gmail.com"}'
+curl -X POST http://localhost:8000/api/v1/trackers/{id}/start-cooldown \
+  -H 'Content-Type: application/json' \
+  -d '{"last_limit_hit_at":"2026-07-27T10:00:00Z"}'
+curl -X PUT http://localhost:8000/api/v1/trackers/{id}/edit-cooldown \
+  -H 'Content-Type: application/json' \
+  -d '{"last_limit_hit_at":"2026-07-27T10:00:00Z"}'
+curl -X POST http://localhost:8000/api/v1/trackers/{id}/restart
+curl -X POST http://localhost:8000/api/v1/trackers/{id}/clear
+curl -X DELETE http://localhost:8000/api/v1/accounts/{id}
+```
+
+### Sample Account Response
+
+```json
+{
+  "success": true,
+  "message": "",
+  "data": {
+    "id": "2f4a61bc-16a7-4a69-b52a-2a8ffbd9019b",
+    "email": "jay@gmail.com",
+    "nickname": null,
+    "created_at": "2026-07-27T10:00:00Z",
+    "updated_at": "2026-07-27T10:00:00Z",
+    "trackers": [
+      {
+        "id": "75c8e8d4-857e-48aa-b57d-d29d1bd0a268",
+        "status": "READY",
+        "last_limit_hit_at": null,
+        "restore_at": null,
+        "remaining_seconds": 0,
+        "progress_percentage": 0,
+        "provider": {
+          "id": "0f9a2c53-908e-40b6-9e3d-2990f359fb02",
+          "name": "Codex",
+          "slug": "codex",
+          "cooldown_days": 30,
+          "logo": "",
+          "brand_color": "#3B82F6"
+        }
+      }
+    ]
+  }
+}
+```
+
+## ER Diagram
+
+```mermaid
+erDiagram
+    PROVIDERS ||--o{ TRACKERS : owns
+    ACCOUNTS ||--o{ TRACKERS : has
+
+    PROVIDERS {
+        uuid id PK
+        string name
+        string slug UK
+        int cooldown_days
+        string logo
+        string brand_color
+        string website
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    ACCOUNTS {
+        uuid id PK
+        string email UK
+        string nickname
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    TRACKERS {
+        uuid id PK
+        uuid account_id FK
+        uuid provider_id FK
+        timestamptz last_limit_hit_at
+        timestamptz restore_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
