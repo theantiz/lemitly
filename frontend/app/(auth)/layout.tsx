@@ -1,18 +1,21 @@
 import { ReactNode } from 'react';
-import { AppLogo } from '@/components/auth/AppLogo';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.35]" />
-      <div className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[640px] -translate-x-1/2 rounded-full bg-primary/[0.04] blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 left-1/2 h-[280px] w-[480px] -translate-x-1/2 translate-y-1/3 rounded-full bg-muted/20 blur-3xl" />
+      {/* Grid pattern */}
+      <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.6]" />
+
+      {/* Gradient blur orbs — colorful, vibrant background */}
+      <div className="pointer-events-none absolute -left-1/4 top-0 h-[500px] w-[500px] -translate-x-1/4 -translate-y-1/4 rounded-full bg-indigo-500/10 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-1/4 top-1/3 h-[450px] w-[450px] rounded-full bg-violet-500/10 blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-0 left-1/3 h-[350px] w-[350px] -translate-x-1/2 translate-y-1/4 rounded-full bg-purple-500/8 blur-[120px]" />
+      <div className="pointer-events-none absolute left-1/2 top-1/4 h-[300px] w-[300px] -translate-x-1/2 rounded-full bg-fuchsia-500/6 blur-[100px]" />
+
+      {/* Radial gradient overlay for depth */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,hsl(var(--background))_70%)]" />
 
       <div className="relative z-10 w-full max-w-[420px]">
-        <div className="mb-8 flex justify-center">
-          <AppLogo />
-        </div>
-
         <div className="rounded-2xl border border-border/80 bg-card/90 p-8 shadow-card backdrop-blur-sm">
           {children}
         </div>

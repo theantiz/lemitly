@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Loader2, LogIn } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { AuthPageHeader } from '@/components/auth/AuthPageHeader';
 import { AuthField } from '@/components/auth/AuthField';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,6 @@ export default function LoginPage() {
   return (
     <div className="flex flex-col gap-8">
       <AuthPageHeader
-        icon={LogIn}
         title="Welcome back"
         description="Sign in to manage your cooldown trackers"
       />
@@ -45,19 +44,17 @@ export default function LoginPage() {
         <AuthField
           id="email"
           label="Email"
-          icon={LogIn}
           type="email"
           required
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="name@antiz.xyz"
+          placeholder="name@email.com"
         />
 
         <AuthField
           id="password"
           label="Password"
-          icon={LogIn}
           type="password"
           required
           autoComplete="current-password"

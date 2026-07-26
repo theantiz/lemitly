@@ -1,19 +1,17 @@
-import type { LucideIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import type { InputHTMLAttributes } from 'react';
 
-interface AuthFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
+interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string;
   label: string;
-  icon: LucideIcon;
   labelAction?: React.ReactNode;
 }
 
 export function AuthField({
   id,
   label,
-  icon: Icon,
   labelAction,
   className,
   ...props
@@ -24,13 +22,7 @@ export function AuthField({
         <Label htmlFor={id}>{label}</Label>
         {labelAction}
       </div>
-      <div className="relative">
-        <Icon
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          strokeWidth={2}
-        />
-        <Input id={id} className={cn('h-11 rounded-xl pl-10', className)} {...props} />
-      </div>
+      <Input id={id} className={cn('h-11 rounded-xl', className)} {...props} />
     </div>
   );
 }
