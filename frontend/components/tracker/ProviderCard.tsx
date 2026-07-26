@@ -81,9 +81,9 @@ export function ProviderCard({
           {hasCooldown ? 'Restores In' : 'Status'}
         </span>
         {hasCooldown ? (
-          <Countdown tracker={tracker} className="text-lg font-bold text-rose-400" />
+          <Countdown tracker={tracker} className="text-lg font-bold text-foreground" />
         ) : (
-          <span className="text-lg font-bold text-rose-400">
+          <span className="text-lg font-bold text-foreground">
             Available Now
           </span>
         )}

@@ -14,18 +14,18 @@ interface StatusConfig {
 export const STATUS_CONFIG: Record<TrackerStatus, StatusConfig> = {
   ready: {
     label: 'Available Now',
-    text: 'text-rose-400',
-    badge: 'bg-primary/10 text-rose-300 border-primary/20',
+    text: 'text-foreground',
+    badge: 'bg-primary/10 text-foreground border-border/60',
     dot: 'bg-primary',
     bar: 'bg-primary',
     icon: CheckCircle2,
   },
   cooling: {
     label: 'Cooling Down',
-    text: 'text-rose-400/80',
-    badge: 'bg-secondary text-rose-300/80 border-border',
-    dot: 'bg-primary/60',
-    bar: 'bg-primary/60',
+    text: 'text-muted-foreground',
+    badge: 'bg-secondary text-muted-foreground border-border',
+    dot: 'bg-muted-foreground/50',
+    bar: 'bg-muted-foreground/50',
     icon: Clock,
   },
 };

@@ -11,9 +11,9 @@ interface StatCardProps {
 }
 
 const STATUS_ICON_CLASS: Record<StatItem['status'], string> = {
-  ready: 'text-rose-300 bg-primary/10 border border-primary/20',
-  cooling: 'text-rose-300/80 bg-secondary border border-border',
-  total: 'text-rose-300 bg-primary/10 border border-primary/20',
+  ready: 'text-foreground bg-primary/10 border border-border/40',
+  cooling: 'text-muted-foreground bg-secondary border border-border',
+  total: 'text-foreground bg-primary/10 border border-border/40',
 };
 
 export function StatCard({ stat, index }: StatCardProps) {

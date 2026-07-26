@@ -81,7 +81,7 @@ export function GmailAccountCard({
         )}
       >
         <Avatar className="h-10 w-10 shrink-0 rounded-xl border border-border/80">
-          <AvatarFallback className="rounded-xl bg-primary/10 text-xs font-bold text-rose-300">
+          <AvatarFallback className="rounded-xl bg-secondary text-xs font-bold text-foreground">
             {initialsFromEmail(account.email)}
           </AvatarFallback>
         </Avatar>

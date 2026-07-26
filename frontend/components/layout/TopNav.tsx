@@ -73,7 +73,7 @@ export function TopNav({ accounts = [] }: TopNavProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80 p-0">
               <div className="border-b border-border px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-rose-400">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Upcoming Cooldown Restores
                 </p>
                 <p className="text-[11px] text-muted-foreground">
@@ -90,7 +90,7 @@ export function TopNav({ accounts = [] }: TopNavProps) {
                     <div key={item.id} className="p-3 text-xs">
                       <div className="flex items-center justify-between font-semibold">
                         <span>{item.provider}</span>
-                        <span className="text-rose-400 font-mono">
+                        <span className="text-muted-foreground font-mono">
                           {new Date(item.restoreAt).toLocaleDateString(undefined, {
                             month: 'short',
                             day: 'numeric',

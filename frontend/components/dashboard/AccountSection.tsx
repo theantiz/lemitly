@@ -78,7 +78,7 @@ export function AccountSection({
           <button
             type="button"
             onClick={() => onFilterChange('all')}
-            className="text-xs text-rose-400 hover:text-rose-300 transition-colors font-medium"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors font-medium"
           >
             Clear filter ×
           </button>
@@ -119,7 +119,7 @@ export function AccountSection({
               size="sm"
               className={cn(
                 'h-9 gap-1.5 px-3 text-sm border-border/60 shrink-0',
-                filter !== 'all' && 'border-primary/50 text-rose-400'
+                filter !== 'all' && 'border-foreground/30 text-foreground'
               )}
             >
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
@@ -135,12 +135,12 @@ export function AccountSection({
                 onClick={() => onFilterChange(f.value)}
                 className={cn(
                   'flex items-center justify-between text-sm',
-                  filter === f.value && 'text-rose-400'
+                  filter === f.value && 'text-foreground'
                 )}
               >
                 {f.label}
                 {filter === f.value && (
-                  <Check className="h-3.5 w-3.5 text-rose-400" />
+                  <Check className="h-3.5 w-3.5 text-foreground" />
                 )}
               </DropdownMenuItem>
             ))}
