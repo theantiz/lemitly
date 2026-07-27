@@ -7,7 +7,7 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.core.database import Base
+from app.core.database import Base, get_asyncpg_connect_args, get_database_url
 # Import ALL models so Alembic detects all tables
 from app.models import Account, PasswordResetToken, Provider, RefreshSession, Tracker, User  # noqa: F401
 
@@ -21,10 +21,9 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    return os.getenv(
-        "DATABASE_URL",
-        config.get_main_option("sqlalchemy.url"),
-    )
+    if os.getenv("DATABASE_URL"):
+        return get_database_url()
+    return config.get_main_option("sqlalchemy.url")
 
 
 def run_migrations_offline() -> None:
@@ -51,6 +50,7 @@ async def run_async_migrations() -> None:
         configuration,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=get_asyncpg_connect_args(),
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)

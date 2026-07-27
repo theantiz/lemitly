@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { StatusBadge } from './StatusBadge';
 import { ProviderCard } from './ProviderCard';
+import { ProviderLogo } from '@/components/providers/ProviderLogo';
 import { getAccountSummary, initialsFromEmail } from '@/lib/tracker-utils';
 import type { GmailAccount, ServiceTracker } from '@/types';
 import { cn } from '@/lib/utils';
@@ -44,6 +45,7 @@ export function GmailAccountCard({
 }: GmailAccountCardProps) {
   const [open, setOpen] = useState(defaultOpen);
   const summary = getAccountSummary(account);
+  const readyTrackers = account.trackers.filter((t) => t.status === 'ready');
   const dominantStatus: 'ready' | 'cooling' =
     summary.hasReady ? 'ready' : 'cooling';
 
@@ -91,9 +93,28 @@ export function GmailAccountCard({
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight">{account.email}</p>
-            <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
-              {summary.label}
-            </p>
+            {summary.hasReady ? (
+              <div
+                className="mt-1 flex h-5 items-center gap-1.5"
+                aria-label={`Available: ${readyTrackers
+                  .map((tracker) => tracker.provider.name)
+                  .join(', ')}`}
+              >
+                {readyTrackers.map((tracker) => (
+                  <span
+                    key={tracker.id}
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border/70 bg-secondary/70"
+                    title={tracker.provider.name}
+                  >
+                    <ProviderLogo providerId={tracker.provider.id} size="sm" />
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+                {summary.label}
+              </p>
+            )}
           </div>
         </div>
 

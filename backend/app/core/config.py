@@ -21,6 +21,8 @@ class Settings(BaseModel):
     database_url: str = Field(
         default="postgresql+asyncpg://lemitly:lemitly@localhost:5432/lemitly"
     )
+    database_ssl_mode: str = Field(default="auto")
+    database_ssl_ca_file: str = Field(default="")
 
     # ── CORS ──────────────────────────────────────────────────────────────────
     cors_origins: list[str] = Field(
@@ -77,6 +79,11 @@ class Settings(BaseModel):
             database_url=os.getenv(
                 "DATABASE_URL",
                 "postgresql+asyncpg://lemitly:lemitly@localhost:5432/lemitly",
+            ),
+            database_ssl_mode=os.getenv("DATABASE_SSL_MODE", "auto").lower(),
+            database_ssl_ca_file=os.getenv(
+                "DATABASE_SSL_CA_FILE",
+                os.getenv("AIVEN_CA_CERT_PATH", ""),
             ),
             cors_origins=[
                 origin.strip()
