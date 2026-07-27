@@ -37,16 +37,22 @@ def _database_url_without_asyncpg_ssl_options(
     parsed = urlsplit(database_url)
     sslmode: str | None = None
     sslrootcert: str | None = None
+    found_ssl_options = False
     query_params: list[tuple[str, str]] = []
 
     for key, value in parse_qsl(parsed.query, keep_blank_values=True):
         normalized_key = key.lower()
         if normalized_key == "sslmode":
             sslmode = value
+            found_ssl_options = True
         elif normalized_key == "sslrootcert":
             sslrootcert = value
+            found_ssl_options = True
         else:
             query_params.append((key, value))
+
+    if not found_ssl_options:
+        return database_url, None, None
 
     clean_url = urlunsplit(
         (

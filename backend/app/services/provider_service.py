@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,7 +7,16 @@ from app.models.provider import Provider
 from app.repositories.provider_repository import ProviderRepository
 
 
-DEFAULT_PROVIDERS = (
+class DefaultProvider(TypedDict):
+    name: str
+    slug: str
+    cooldown_days: int
+    logo: str
+    brand_color: str
+    website: str | None
+
+
+DEFAULT_PROVIDERS: tuple[DefaultProvider, ...] = (
     {
         "name": "OpenAI Codex Free tier",
         "slug": "codex",

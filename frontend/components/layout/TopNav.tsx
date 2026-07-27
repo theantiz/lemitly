@@ -1,6 +1,7 @@
 'use client';
+import { useState } from 'react';
 
-import { Bell, LogOut, Settings } from 'lucide-react';
+import { Bell, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -14,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { APP } from '@/constants/app';
 import { useAuth } from '@/lib/auth/useAuth';
 import type { GmailAccount } from '@/types';
+import { ChangePasswordDialog } from '@/components/auth/ChangePasswordDialog';
 
 interface TopNavProps {
   accounts?: GmailAccount[];
@@ -21,10 +23,16 @@ interface TopNavProps {
 
 export function TopNav({ accounts = [] }: TopNavProps) {
   const { user, logout } = useAuth();
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   const coolingItems = accounts.flatMap((acc) =>
     acc.trackers
-      .filter((t) => t.status === 'cooling' && t.restoreAt)
+      .filter((t) => {
+        if (t.status !== 'cooling' || !t.restoreAt) return false;
+        const restoreTime = new Date(t.restoreAt).getTime();
+        const twoDaysFromNow = Date.now() + 2 * 24 * 60 * 60 * 1000;
+        return restoreTime <= twoDaysFromNow;
+      })
       .map((t) => ({
         id: t.id,
         email: acc.email,
@@ -125,6 +133,9 @@ export function TopNav({ accounts = [] }: TopNavProps) {
                 </p>
               </div>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setIsChangePasswordOpen(true)} className="cursor-pointer">
+                <span>Change Password</span>
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={logout} className="text-red-500 focus:bg-red-500/10 focus:text-red-500 cursor-pointer">
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Log out</span>
@@ -133,6 +144,11 @@ export function TopNav({ accounts = [] }: TopNavProps) {
           </DropdownMenu>
         </div>
       </div>
+
+      <ChangePasswordDialog 
+        open={isChangePasswordOpen} 
+        onOpenChange={setIsChangePasswordOpen} 
+      />
     </header>
   );
 }

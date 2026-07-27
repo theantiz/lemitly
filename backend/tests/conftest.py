@@ -13,6 +13,11 @@ from app.models.provider import Provider
 from app.models.user import User
 
 
+class TestSession(AsyncSession):
+    test_user: User
+    other_user: User
+
+
 @pytest.fixture(scope="session")
 def event_loop() -> Generator[asyncio.AbstractEventLoop, None, None]:
     loop = asyncio.new_event_loop()
@@ -21,11 +26,11 @@ def event_loop() -> Generator[asyncio.AbstractEventLoop, None, None]:
 
 
 @pytest.fixture()
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
+async def db_session() -> AsyncGenerator[TestSession, None]:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
     session_factory = async_sessionmaker(
         engine,
-        class_=AsyncSession,
+        class_=TestSession,
         expire_on_commit=False,
     )
     async with engine.begin() as connection:
@@ -74,7 +79,7 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
             ]
         )
         await session.commit()
-        
+
         session.test_user = test_user
         session.other_user = other_user
         yield session
@@ -83,8 +88,8 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 @pytest.fixture()
-async def api_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
-    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
+async def api_client(db_session: TestSession) -> AsyncGenerator[AsyncClient, None]:
+    async def override_get_db() -> AsyncGenerator[TestSession, None]:
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
@@ -95,12 +100,12 @@ async def api_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, No
 
 
 @pytest.fixture()
-def test_user(db_session: AsyncSession) -> User:
+def test_user(db_session: TestSession) -> User:
     return db_session.test_user
 
 
 @pytest.fixture()
-def other_user(db_session: AsyncSession) -> User:
+def other_user(db_session: TestSession) -> User:
     return db_session.other_user
 
 

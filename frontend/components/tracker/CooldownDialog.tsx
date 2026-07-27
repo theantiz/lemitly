@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Calendar, Clock, Loader2 } from 'lucide-react';
-import { addDays } from 'date-fns';
+import { addDays, subDays } from 'date-fns';
 import {
   Dialog,
   DialogContent,
@@ -31,15 +31,7 @@ import { format } from 'date-fns';
 import type { ServiceTracker } from '@/types';
 import { cn } from '@/lib/utils';
 
-type PresetOption = 'just-now' | 'yesterday' | '2-days' | '3-days' | 'custom';
-
-const PRESETS: { value: PresetOption; label: string }[] = [
-  { value: 'just-now', label: 'Just Now' },
-  { value: 'yesterday', label: 'Yesterday' },
-  { value: '2-days', label: '2 Days Ago' },
-  { value: '3-days', label: '3 Days Ago' },
-  { value: 'custom', label: 'Custom Date & Time' },
-];
+type PresetOption = 'standard' | 'tomorrow' | 'in-2-days' | 'custom';
 
 interface CooldownDialogProps {
   open: boolean;
@@ -58,7 +50,7 @@ export function CooldownDialog({
   mode,
   onConfirm,
 }: CooldownDialogProps) {
-  const [preset, setPreset] = useState<PresetOption>('just-now');
+  const [preset, setPreset] = useState<PresetOption>('standard');
   const [customDate, setCustomDate] = useState<Date>(new Date());
   const [customTime, setCustomTime] = useState<string>(
     toLocalTimeInputValue(new Date())
@@ -69,49 +61,43 @@ export function CooldownDialog({
   // Pre-fill fields when opening.
   useEffect(() => {
     if (!open || !tracker) return;
-    if (mode === 'edit' && tracker.lastLimitHitAt) {
-      const existing = new Date(tracker.lastLimitHitAt);
+    if (mode === 'edit' && tracker.restoreAt) {
+      const existing = new Date(tracker.restoreAt);
       setPreset('custom');
       setCustomDate(existing);
       setCustomTime(toLocalTimeInputValue(existing));
     } else {
-      setPreset('just-now');
-      const now = new Date();
-      setCustomDate(now);
-      setCustomTime(toLocalTimeInputValue(now));
+      setPreset('standard');
+      const standardRestore = addDays(new Date(), tracker.cooldownDays);
+      setCustomDate(standardRestore);
+      setCustomTime(toLocalTimeInputValue(standardRestore));
     }
   }, [open, mode, tracker]);
 
-  const resolvedHitAt = useMemo(() => {
+  const resolvedRestoreAt = useMemo(() => {
     const now = new Date();
+    if (!tracker) return now;
+
     switch (preset) {
-      case 'just-now':
-        return now;
-      case 'yesterday': {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 1);
-        return d;
-      }
-      case '2-days': {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 2);
-        return d;
-      }
-      case '3-days': {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 3);
-        return d;
-      }
+      case 'standard':
+        return addDays(now, tracker.cooldownDays);
+      case 'tomorrow':
+        return addDays(now, 1);
+      case 'in-2-days':
+        return addDays(now, 2);
       case 'custom':
         return combineDateAndTime(customDate, customTime);
+      default:
+        return addDays(now, tracker.cooldownDays);
     }
-  }, [preset, customDate, customTime]);
+  }, [preset, customDate, customTime, tracker]);
 
-  // Local preview only — the backend is the source of truth for restore_at.
-  const previewRestore = useMemo(() => {
+  // The backend calculates restore_at = hit_at + cooldownDays.
+  // So we send a hit_at that produces the desired restore_at.
+  const resolvedHitAt = useMemo(() => {
     if (!tracker) return new Date();
-    return addDays(resolvedHitAt, tracker.cooldownDays);
-  }, [resolvedHitAt, tracker]);
+    return subDays(resolvedRestoreAt, tracker.cooldownDays);
+  }, [resolvedRestoreAt, tracker]);
 
   if (!tracker) return null;
 
@@ -134,8 +120,8 @@ export function CooldownDialog({
           <DialogTitle>{isEdit ? 'Edit Cooldown' : 'Start Cooldown'}</DialogTitle>
           <DialogDescription>
             {isEdit
-              ? 'Adjust when you hit the rate limit to recalculate the restore time.'
-              : 'Record when you hit the rate limit and we\u2019ll calculate the restore time.'}
+              ? 'Adjust when the cooldown gets over.'
+              : 'Enter when the cooldown ends and we\u2019ll track it for you.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -151,14 +137,19 @@ export function CooldownDialog({
         </div>
 
         <div className="space-y-2">
-          <Label>When did you hit the rate limit?</Label>
+          <Label>When will the cooldown end?</Label>
           <RadioGroup
             value={preset}
             onValueChange={(v) => setPreset(v as PresetOption)}
             className="gap-1.5"
             disabled={submitting}
           >
-            {PRESETS.map((opt) => (
+            {[
+              { value: 'standard', label: `Standard (In ${tracker.cooldownDays} Days)` },
+              { value: 'tomorrow', label: 'Tomorrow' },
+              { value: 'in-2-days', label: 'In 2 Days' },
+              { value: 'custom', label: 'Custom Date & Time' },
+            ].map((opt) => (
               <label
                 key={opt.value}
                 htmlFor={`preset-${opt.value}`}
@@ -231,7 +222,7 @@ export function CooldownDialog({
             Estimated Restore Date
           </p>
           <p className="mt-0.5 text-sm font-medium">
-            {formatDateTime(previewRestore.toISOString())}
+            {formatDateTime(resolvedRestoreAt.toISOString())}
           </p>
         </div>
 

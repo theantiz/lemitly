@@ -7,9 +7,11 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+# Import the models package so Alembic sees every table in Base.metadata.
+from app import models as app_models
 from app.core.database import Base, get_asyncpg_connect_args, get_database_url
-# Import ALL models so Alembic detects all tables
-from app.models import Account, PasswordResetToken, Provider, RefreshSession, Tracker, User  # noqa: F401
+
+assert app_models.__all__
 
 
 load_dotenv()
@@ -23,7 +25,10 @@ target_metadata = Base.metadata
 def get_url() -> str:
     if os.getenv("DATABASE_URL"):
         return get_database_url()
-    return config.get_main_option("sqlalchemy.url")
+    sqlalchemy_url = config.get_main_option("sqlalchemy.url")
+    if sqlalchemy_url is None:
+        raise RuntimeError("Missing sqlalchemy.url in Alembic configuration.")
+    return sqlalchemy_url
 
 
 def run_migrations_offline() -> None:
