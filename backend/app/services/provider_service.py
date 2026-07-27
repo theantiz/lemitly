@@ -8,7 +8,7 @@ from app.repositories.provider_repository import ProviderRepository
 
 DEFAULT_PROVIDERS = (
     {
-        "name": "Codex",
+        "name": "OpenAI Codex Free tier",
         "slug": "codex",
         "cooldown_days": 30,
         "logo": "",
@@ -16,7 +16,7 @@ DEFAULT_PROVIDERS = (
         "website": None,
     },
     {
-        "name": "Antigravity",
+        "name": "Antigravity Free tier",
         "slug": "antigravity",
         "cooldown_days": 7,
         "logo": "",
@@ -24,7 +24,7 @@ DEFAULT_PROVIDERS = (
         "website": None,
     },
     {
-        "name": "Cursor",
+        "name": "Cursor Free tier",
         "slug": "cursor",
         "cooldown_days": 31,
         "logo": "",

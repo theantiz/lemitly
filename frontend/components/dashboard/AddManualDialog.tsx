@@ -92,7 +92,7 @@ export function AddManualDialog({
             <Label htmlFor="manual-provider">Provider Name</Label>
             <Input
               id="manual-provider"
-              placeholder="e.g. Codex"
+              placeholder="e.g. OpenAI Codex Free tier"
               value={providerName}
               onChange={(e) => setProviderName(e.target.value)}
               autoFocus

@@ -18,21 +18,21 @@ export interface ProviderConfig {
 export const PROVIDER_CONFIG: Record<Exclude<ProviderId, 'custom'>, ProviderConfig> = {
   codex: {
     slug: 'codex',
-    name: 'OpenAI Codex',
+    name: 'OpenAI Codex Free tier',
     accent: 'blue',
     cooldownDays: 30,
     website: 'https://openai.com/codex',
   },
   antigravity: {
     slug: 'antigravity',
-    name: 'Antigravity',
+    name: 'Antigravity Free tier',
     accent: 'purple',
     cooldownDays: 7,
     website: 'https://antigravity.google',
   },
   cursor: {
     slug: 'cursor',
-    name: 'Cursor',
+    name: 'Cursor Free tier',
     accent: 'teal',
     cooldownDays: 31,
     website: 'https://cursor.com',

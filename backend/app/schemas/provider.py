@@ -12,7 +12,7 @@ class ProviderBase(ORMModel):
         json_schema_extra={
             "example": {
                 "id": "0f9a2c53-908e-40b6-9e3d-2990f359fb02",
-                "name": "Codex",
+                "name": "OpenAI Codex Free tier",
                 "slug": "codex",
                 "cooldown_days": 30,
                 "logo": "",

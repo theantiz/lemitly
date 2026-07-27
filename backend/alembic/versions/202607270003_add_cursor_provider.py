@@ -23,7 +23,7 @@ def upgrade() -> None:
         sa.text(
             """
             INSERT INTO providers (id, name, slug, cooldown_days, logo, brand_color, website, created_at, updated_at)
-            SELECT gen_random_uuid(), 'Cursor', 'cursor', 31, '', '#171717', NULL, now(), now()
+            SELECT gen_random_uuid(), 'Cursor Free tier', 'cursor', 31, '', '#171717', NULL, now(), now()
             WHERE NOT EXISTS (SELECT 1 FROM providers WHERE slug = 'cursor')
             """
         )

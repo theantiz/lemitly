@@ -24,8 +24,8 @@ export function EmptyState({ onAddGmail }: EmptyStateProps) {
       </div>
       <h3 className="text-lg font-semibold">No trackers yet</h3>
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        Add your first Gmail account to start tracking AI limits across Codex
-        and Antigravity.
+        Add your first Gmail account to start tracking AI limits across OpenAI Codex Free tier
+        and Antigravity Free tier.
       </p>
       <Button className="mt-6" onClick={onAddGmail}>
         Add Gmail
