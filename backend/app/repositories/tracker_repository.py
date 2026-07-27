@@ -32,3 +32,6 @@ class TrackerRepository:
         self.db.add(tracker)
         await self.db.flush()
         return tracker
+
+    async def delete(self, tracker: Tracker) -> None:
+        await self.db.delete(tracker)

@@ -1,6 +1,6 @@
 import { api } from './client';
 import { mapAccount } from './mappers';
-import type { ApiAccount, ApiCreateAccountRequest } from '@/types/api';
+import type { ApiAccount, ApiCreateAccountRequest, ApiUpdateAccountRequest } from '@/types/api';
 import type { GmailAccount } from '@/types';
 
 export const accountsApi = {
@@ -17,6 +17,11 @@ export const accountsApi = {
   /** Create a Gmail account; backend auto-creates default provider trackers. */
   create(input: ApiCreateAccountRequest) {
     return api.post<ApiAccount>('/accounts', input).then(mapAccount);
+  },
+
+  /** Replace the provider connector checklist for an account. */
+  update(id: string, input: ApiUpdateAccountRequest) {
+    return api.patch<ApiAccount>(`/accounts/${id}`, input).then(mapAccount);
   },
 
   /** Delete an account by id. */

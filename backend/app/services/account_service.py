@@ -6,11 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions.custom import AccountNotFound, DuplicateAccount, ProviderNotFound
 from app.models.account import Account
+from app.models.provider import Provider
 from app.models.tracker import Tracker
 from app.repositories.account_repository import AccountRepository
 from app.repositories.provider_repository import ProviderRepository
 from app.repositories.tracker_repository import TrackerRepository
-from app.schemas.account import AccountCreate, AccountRead
+from app.schemas.account import AccountCreate, AccountRead, AccountUpdate
 from app.services.tracker_service import TrackerService
 
 
@@ -45,9 +46,7 @@ class AccountService:
         if existing is not None:
             raise DuplicateAccount()
 
-        providers = await self.provider_repository.list()
-        if not providers:
-            raise ProviderNotFound("No providers are configured")
+        providers = await self._providers_for_slugs(payload.provider_slugs)
 
         account = Account(email=email, nickname=payload.nickname, user_id=user_id)
         try:
@@ -66,12 +65,65 @@ class AccountService:
             raise AccountNotFound()
         return self._serialize(created)
 
+    async def update_account(
+        self,
+        account_id: UUID,
+        payload: AccountUpdate,
+        user_id: UUID,
+    ) -> AccountRead:
+        account = await self.account_repository.get_by_user_and_id(user_id, account_id)
+        if account is None:
+            raise AccountNotFound()
+
+        providers = await self._providers_for_slugs(payload.provider_slugs)
+        provider_by_slug = {provider.slug: provider for provider in providers}
+        selected_slugs = set(provider_by_slug)
+        existing_by_slug = {tracker.provider.slug: tracker for tracker in account.trackers}
+
+        for slug, tracker in existing_by_slug.items():
+            if slug not in selected_slugs:
+                await self.tracker_repository.delete(tracker)
+
+        for slug, provider in provider_by_slug.items():
+            if slug not in existing_by_slug:
+                await self.tracker_repository.create(
+                    Tracker(account_id=account.id, provider_id=provider.id)
+                )
+
+        await self.db.commit()
+        updated = await self.account_repository.get_by_user_and_id(user_id, account.id)
+        if updated is None:
+            raise AccountNotFound()
+        return self._serialize(updated)
+
     async def delete_account(self, account_id: UUID, user_id: UUID) -> None:
         account = await self.account_repository.get_by_user_and_id(user_id, account_id)
         if account is None:
             raise AccountNotFound()
         await self.account_repository.delete(account)
         await self.db.commit()
+
+    async def _providers_for_slugs(
+        self,
+        provider_slugs: list[str] | None,
+    ) -> list[Provider]:
+        providers = list(await self.provider_repository.list())
+        if not providers:
+            raise ProviderNotFound("No providers are configured")
+
+        if provider_slugs is None:
+            return providers
+
+        provider_by_slug = {provider.slug: provider for provider in providers}
+        missing_slugs = [
+            slug for slug in provider_slugs if slug not in provider_by_slug
+        ]
+        if missing_slugs:
+            raise ProviderNotFound(
+                f"Unknown provider connector: {', '.join(missing_slugs)}"
+            )
+
+        return [provider_by_slug[slug] for slug in provider_slugs]
 
     @staticmethod
     def _serialize_many(accounts: Sequence[Account]) -> list[AccountRead]:

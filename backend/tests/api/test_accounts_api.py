@@ -21,6 +21,45 @@ async def test_create_and_get_account(api_client, auth_headers):
 
 
 @pytest.mark.asyncio
+async def test_create_account_with_selected_connectors(api_client, auth_headers):
+    create_response = await api_client.post(
+        "/api/v1/accounts",
+        json={"email": "selected@gmail.com", "provider_slugs": ["codex", "cursor"]},
+        headers=auth_headers,
+    )
+
+    assert create_response.status_code == 201
+    created = create_response.json()["data"]
+    assert {tracker["provider"]["slug"] for tracker in created["trackers"]} == {
+        "codex",
+        "cursor",
+    }
+
+
+@pytest.mark.asyncio
+async def test_update_account_connectors(api_client, auth_headers):
+    create_response = await api_client.post(
+        "/api/v1/accounts",
+        json={"email": "editable@gmail.com", "provider_slugs": ["codex"]},
+        headers=auth_headers,
+    )
+    account_id = create_response.json()["data"]["id"]
+
+    update_response = await api_client.patch(
+        f"/api/v1/accounts/{account_id}",
+        json={"provider_slugs": ["antigravity", "cursor"]},
+        headers=auth_headers,
+    )
+
+    assert update_response.status_code == 200
+    updated = update_response.json()["data"]
+    assert {tracker["provider"]["slug"] for tracker in updated["trackers"]} == {
+        "antigravity",
+        "cursor",
+    }
+
+
+@pytest.mark.asyncio
 async def test_duplicate_account_returns_409(api_client, auth_headers):
     await api_client.post("/api/v1/accounts", json={"email": "jay@gmail.com"}, headers=auth_headers)
     response = await api_client.post("/api/v1/accounts", json={"email": "jay@gmail.com"}, headers=auth_headers)

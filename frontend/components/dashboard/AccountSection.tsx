@@ -30,6 +30,7 @@ interface AccountSectionProps {
   onEditCooldown: (tracker: ServiceTracker) => void;
   onRestart: (tracker: ServiceTracker) => void;
   onClear: (tracker: ServiceTracker) => void;
+  onEditConnectors: (account: GmailAccount) => void;
   onDelete: (account: GmailAccount) => void;
   onTrackerDelete?: (tracker: ServiceTracker) => void;
 }
@@ -61,6 +62,7 @@ export function AccountSection({
   onEditCooldown,
   onRestart,
   onClear,
+  onEditConnectors,
   onDelete,
   onTrackerDelete,
 }: AccountSectionProps) {
@@ -197,6 +199,7 @@ export function AccountSection({
                   onEditCooldown={onEditCooldown}
                   onRestart={onRestart}
                   onClear={onClear}
+                  onEditConnectors={onEditConnectors}
                   onDelete={onDelete}
                   onTrackerDelete={onTrackerDelete}
                   defaultOpen={i === 0}

@@ -19,7 +19,10 @@ async def test_start_cooldown_calculates_restore_at(db_session):
         TrackerRepository(db_session),
     )
     tracker_service = TrackerService(db_session, TrackerRepository(db_session))
-    account = await account_service.create_account(AccountCreate(email="jay@gmail.com"))
+    account = await account_service.create_account(
+        AccountCreate(email="jay@gmail.com"),
+        user_id=db_session.test_user.id,
+    )
     codex_tracker = next(
         tracker for tracker in account.trackers if tracker.provider.slug == "codex"
     )
@@ -42,7 +45,10 @@ async def test_clear_sets_tracker_ready(db_session):
         TrackerRepository(db_session),
     )
     tracker_service = TrackerService(db_session, TrackerRepository(db_session))
-    account = await account_service.create_account(AccountCreate(email="jay@gmail.com"))
+    account = await account_service.create_account(
+        AccountCreate(email="jay@gmail.com"),
+        user_id=db_session.test_user.id,
+    )
     started_at = datetime(2026, 7, 27, 10, 0, tzinfo=UTC)
     updated = await tracker_service.start_cooldown(account.trackers[0].id, started_at)
 

@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { accountsApi } from '@/lib/api/accounts';
 import { describeError } from '@/lib/api/client';
-import type { GmailAccount, ServiceTracker } from '@/types';
+import type { GmailAccount, NewGmailInput, ServiceTracker } from '@/types';
 
 interface UseAccountsResult {
   accounts: GmailAccount[];
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  addAccount: (email: string) => Promise<GmailAccount>;
+  addAccount: (input: NewGmailInput) => Promise<GmailAccount>;
+  updateAccountConnectors: (id: string, providerSlugs: string[]) => Promise<GmailAccount>;
   deleteAccount: (id: string) => Promise<void>;
   /** Replace a single tracker within the cached accounts. */
   upsertTracker: (trackerId: string, updater: (t: ServiceTracker) => ServiceTracker) => void;
@@ -38,11 +39,27 @@ export function useAccounts(): UseAccountsResult {
     void refresh();
   }, [refresh]);
 
-  const addAccount = useCallback(async (email: string) => {
-    const created = await accountsApi.create({ email });
+  const addAccount = useCallback(async (input: NewGmailInput) => {
+    const created = await accountsApi.create({
+      email: input.email,
+      provider_slugs: input.providerSlugs,
+    });
     setAccounts((prev) => [...prev, created]);
     return created;
   }, []);
+
+  const updateAccountConnectors = useCallback(
+    async (id: string, providerSlugs: string[]) => {
+      const updated = await accountsApi.update(id, {
+        provider_slugs: providerSlugs,
+      });
+      setAccounts((prev) =>
+        prev.map((account) => (account.id === id ? updated : account))
+      );
+      return updated;
+    },
+    []
+  );
 
   const deleteAccount = useCallback(async (id: string) => {
     await accountsApi.remove(id);
@@ -68,5 +85,14 @@ export function useAccounts(): UseAccountsResult {
     []
   );
 
-  return { accounts, loading, error, refresh, addAccount, deleteAccount, upsertTracker };
+  return {
+    accounts,
+    loading,
+    error,
+    refresh,
+    addAccount,
+    updateAccountConnectors,
+    deleteAccount,
+    upsertTracker,
+  };
 }

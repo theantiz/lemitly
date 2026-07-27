@@ -18,7 +18,13 @@ import { useTrackers } from '@/hooks/useTrackers';
 import { describeError } from '@/lib/api/client';
 import { useSearch } from '@/hooks/use-search';
 import { AuthGuard } from '@/components/auth/AuthGuard';
-import type { GmailAccount, NewManualInput, ServiceTracker } from '@/types';
+import { PROVIDER_LIST } from '@/constants/providers';
+import type {
+  GmailAccount,
+  NewGmailInput,
+  NewManualInput,
+  ServiceTracker,
+} from '@/types';
 
 export default function DashboardPage() {
   const {
@@ -27,6 +33,7 @@ export default function DashboardPage() {
     error,
     refresh,
     addAccount,
+    updateAccountConnectors,
     deleteAccount,
     upsertTracker,
   } = useAccounts();
@@ -34,6 +41,9 @@ export default function DashboardPage() {
 
   const [gmailOpen, setGmailOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<GmailAccount | null>(
+    null
+  );
 
   // Cooldown dialog state
   const [cooldownOpen, setCooldownOpen] = useState(false);
@@ -60,25 +70,54 @@ export default function DashboardPage() {
 
   // --- Add Gmail ---
   const handleAddGmail = useCallback(
-    async (email: string) => {
-      await addAccount(email);
+    async (input: NewGmailInput) => {
+      if (editingAccount) {
+        await updateAccountConnectors(editingAccount.id, input.providerSlugs);
+        toast.success('Connectors updated.', {
+          description: `${editingAccount.email} now tracks ${
+            input.providerSlugs.length
+          } connector${input.providerSlugs.length === 1 ? '' : 's'}.`,
+        });
+        setEditingAccount(null);
+        return;
+      }
+
+      await addAccount(input);
       toast.success('Account added.', {
-        description: `${email} is now tracked.`,
+        description: `${input.email} is now tracked.`,
       });
     },
-    [addAccount]
+    [addAccount, editingAccount, updateAccountConnectors]
   );
 
   // --- Add Manual (creates an account via the same endpoint) ---
   const handleAddManual = useCallback(
     async (input: NewManualInput) => {
-      await addAccount(input.email);
+      await addAccount({
+        email: input.email,
+        providerSlugs: PROVIDER_LIST.map((provider) => provider.slug),
+      });
       toast.success('Account added.', {
         description: `${input.email} is now tracked.`,
       });
     },
     [addAccount]
   );
+
+  const openAddGmail = useCallback(() => {
+    setEditingAccount(null);
+    setGmailOpen(true);
+  }, []);
+
+  const openEditConnectors = useCallback((account: GmailAccount) => {
+    setEditingAccount(account);
+    setGmailOpen(true);
+  }, []);
+
+  const handleGmailOpenChange = useCallback((open: boolean) => {
+    setGmailOpen(open);
+    if (!open) setEditingAccount(null);
+  }, []);
 
   // --- Delete account ---
   const openDelete = useCallback((account: GmailAccount) => {
@@ -223,7 +262,7 @@ export default function DashboardPage() {
             className="space-y-8"
           >
             <DashboardHeader
-              onAddGmail={() => setGmailOpen(true)}
+              onAddGmail={openAddGmail}
               onAddManual={() => setManualOpen(true)}
             />
 
@@ -243,11 +282,12 @@ export default function DashboardPage() {
                   sort={sort}
                   onSortChange={setSort}
                   accounts={stableFiltered}
-                  onAddGmail={() => setGmailOpen(true)}
+                  onAddGmail={openAddGmail}
                   onStartCooldown={openStartCooldown}
                   onEditCooldown={openEditCooldown}
                   onRestart={openRestart}
                   onClear={openClear}
+                  onEditConnectors={openEditConnectors}
                   onDelete={openDelete}
                 />
               </>
@@ -257,8 +297,9 @@ export default function DashboardPage() {
 
         <AddGmailDialog
           open={gmailOpen}
-          onOpenChange={setGmailOpen}
-          onCreate={handleAddGmail}
+          onOpenChange={handleGmailOpenChange}
+          account={editingAccount}
+          onSubmit={handleAddGmail}
         />
         <AddManualDialog
           open={manualOpen}

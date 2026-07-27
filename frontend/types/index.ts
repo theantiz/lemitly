@@ -45,9 +45,7 @@ export interface GmailAccount {
 
 export interface NewGmailInput {
   email: string;
-  codex: boolean;
-  antigravity: boolean;
-  cursor: boolean;
+  providerSlugs: string[];
 }
 
 export interface NewManualInput {

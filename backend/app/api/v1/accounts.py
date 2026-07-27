@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, status
 
 from app.api.v1.dependencies import get_account_service, get_current_user
 from app.models.user import User
-from app.schemas.account import AccountCreate, AccountRead
+from app.schemas.account import AccountCreate, AccountRead, AccountUpdate
 from app.schemas.common import APIResponse, ErrorResponse, MessageResponse
 from app.services.account_service import AccountService
 
@@ -63,6 +63,23 @@ async def create_account(
 ) -> APIResponse[AccountRead]:
     account = await service.create_account(payload, user_id=current_user.id)
     return APIResponse(success=True, message="Account created", data=account)
+
+
+@router.patch(
+    "/{account_id}",
+    response_model=APIResponse[AccountRead],
+    summary="Update account connectors",
+    description="Replace the provider connector checklist for an account owned by the current user.",
+    responses={401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
+)
+async def update_account(
+    account_id: UUID,
+    payload: AccountUpdate,
+    current_user: User = Depends(get_current_user),
+    service: AccountService = Depends(get_account_service),
+) -> APIResponse[AccountRead]:
+    account = await service.update_account(account_id, payload, user_id=current_user.id)
+    return APIResponse(success=True, message="Account updated", data=account)
 
 
 @router.delete(

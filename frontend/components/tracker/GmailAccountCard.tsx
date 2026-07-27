@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, MoreVertical, Trash2 } from 'lucide-react';
+import { ChevronDown, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ interface GmailAccountCardProps {
   onEditCooldown: (tracker: ServiceTracker) => void;
   onRestart: (tracker: ServiceTracker) => void;
   onClear: (tracker: ServiceTracker) => void;
+  onEditConnectors: (account: GmailAccount) => void;
   onDelete: (account: GmailAccount) => void;
   onTrackerDelete?: (tracker: ServiceTracker) => void;
   defaultOpen?: boolean;
@@ -36,6 +37,7 @@ export function GmailAccountCard({
   onEditCooldown,
   onRestart,
   onClear,
+  onEditConnectors,
   onDelete,
   onTrackerDelete,
   defaultOpen = false,
@@ -113,6 +115,15 @@ export function GmailAccountCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditConnectors(account);
+                }}
+              >
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit Connectors
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={(e) => {
                   e.stopPropagation();

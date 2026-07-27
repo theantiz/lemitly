@@ -42,6 +42,11 @@ export interface ApiAccount {
 
 export interface ApiCreateAccountRequest {
   email: string;
+  provider_slugs?: string[];
+}
+
+export interface ApiUpdateAccountRequest {
+  provider_slugs: string[];
 }
 
 export interface ApiStartCooldownRequest {

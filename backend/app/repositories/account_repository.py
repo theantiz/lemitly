@@ -31,6 +31,7 @@ class AccountRepository:
             select(Account)
             .where(Account.id == account_id, Account.user_id == user_id)
             .options(selectinload(Account.trackers).selectinload(Tracker.provider))
+            .execution_options(populate_existing=True)
         )
         return result.scalars().unique().one_or_none()
 
