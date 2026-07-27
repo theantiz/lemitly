@@ -7,7 +7,7 @@ email-validator==2.3.0
 fastapi==0.140.0
 greenlet==3.3.0
 httpx==0.28.1
-limits==3.14.2
+limits==5.8.0
 pydantic==2.13.4
 PyJWT==2.10.1
 pytest==9.0.2
