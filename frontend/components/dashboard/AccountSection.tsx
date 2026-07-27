@@ -88,9 +88,9 @@ export function AccountSection({
       </div>
 
       {/* Search + Controls row */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         {/* Search */}
-        <div className="relative flex-1">
+        <div className="relative w-full sm:flex-1">
           <SearchIcon />
           <Input
             value={query}
@@ -113,14 +113,15 @@ export function AccountSection({
           )}
         </div>
 
-        {/* Filter dropdown */}
-        <DropdownMenu>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          {/* Filter dropdown */}
+          <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
               size="sm"
               className={cn(
-                'h-9 gap-1.5 px-3 text-sm border-border/60 shrink-0',
+                'h-9 gap-1.5 px-3 text-sm border-border/60 flex-1 sm:flex-initial',
                 filter !== 'all' && 'border-foreground/30 text-foreground'
               )}
             >
@@ -155,7 +156,7 @@ export function AccountSection({
             <Button
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 px-3 text-sm border-border/60 shrink-0"
+              className="h-9 gap-1.5 px-3 text-sm border-border/60 flex-1 sm:flex-initial"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{sortLabel}</span>
@@ -171,6 +172,7 @@ export function AccountSection({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
       </div>
 
       {/* Account list */}

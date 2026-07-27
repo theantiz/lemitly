@@ -57,3 +57,5 @@ coverage/
 
 # Misc
 *.pem
+/frontend/ios/
+/frontend/android/

@@ -16,6 +16,8 @@ import { ProviderCard } from './ProviderCard';
 import { ProviderLogo } from '@/components/providers/ProviderLogo';
 import { getAccountSummary, initialsFromEmail } from '@/lib/tracker-utils';
 import type { GmailAccount, ServiceTracker } from '@/types';
+import type { OfflineGmailAccount } from '@/lib/offline/types';
+import { UnsyncedIndicator } from '@/components/offline/UnsyncedIndicator';
 import { cn } from '@/lib/utils';
 
 interface GmailAccountCardProps {
@@ -56,6 +58,9 @@ export function GmailAccountCard({
     ? 'border-l-4 border-l-primary/40'
     : 'border-l-4 border-l-transparent';
 
+  const isTombstoned = (account as OfflineGmailAccount).offline?.tombstoned;
+  const isDirty = (account as OfflineGmailAccount).offline?.dirty;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -64,7 +69,8 @@ export function GmailAccountCard({
       className={cn(
         'rounded-xl border border-border bg-card shadow-card',
         'transition-colors hover:border-primary/40',
-        highlightBorder
+        highlightBorder,
+        isTombstoned && 'opacity-50 grayscale pointer-events-none'
       )}
     >
       <div
@@ -92,7 +98,10 @@ export function GmailAccountCard({
 
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-tight">{account.email}</p>
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-semibold tracking-tight">{account.email}</p>
+              <UnsyncedIndicator dirty={isDirty} tombstoned={isTombstoned} />
+            </div>
             {summary.hasReady ? (
               <div
                 className="mt-1 flex h-5 items-center gap-1.5"

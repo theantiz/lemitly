@@ -17,6 +17,8 @@ import { AnimatedProgressBar } from './AnimatedProgressBar';
 import { getProviderAccent } from '@/constants/providers';
 import { formatDateTime } from '@/lib/tracker-utils';
 import type { ServiceTracker } from '@/types';
+import type { OfflineServiceTracker } from '@/lib/offline/types';
+import { UnsyncedIndicator } from '@/components/offline/UnsyncedIndicator';
 import { cn } from '@/lib/utils';
 
 interface ProviderCardProps {
@@ -41,6 +43,9 @@ export function ProviderCard({
   const status = tracker.status;
   const hasCooldown = status === 'cooling';
   const accent = getProviderAccent(tracker.provider.id);
+  
+  const isTombstoned = (tracker as OfflineServiceTracker).offline?.tombstoned;
+  const isDirty = (tracker as OfflineServiceTracker).offline?.dirty;
 
   return (
     <motion.div
@@ -49,7 +54,8 @@ export function ProviderCard({
       transition={{ duration: 0.3, delay: 0.05 * index, ease: 'easeOut' }}
       className={cn(
         'group rounded-xl border border-border bg-background/40 p-4',
-        'transition-all duration-200 hover:border-border/70 hover:bg-background/70 hover:shadow-sm'
+        'transition-all duration-200 hover:border-border/70 hover:bg-background/70 hover:shadow-sm',
+        isTombstoned && 'opacity-50 grayscale pointer-events-none'
       )}
     >
       {/* Row 1 — Provider name + status */}
@@ -64,9 +70,12 @@ export function ProviderCard({
             <ProviderLogo providerId={tracker.provider.id} size="md" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium leading-tight">
-              {tracker.provider.name}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-medium leading-tight">
+                {tracker.provider.name}
+              </p>
+              <UnsyncedIndicator dirty={isDirty} tombstoned={isTombstoned} />
+            </div>
             <p className="text-xs text-muted-foreground">
               {tracker.cooldownDays} day cooldown
             </p>
