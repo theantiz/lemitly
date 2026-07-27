@@ -78,7 +78,7 @@ class Settings(BaseModel):
             api_v1_prefix=os.getenv("API_V1_PREFIX", "/api/v1"),
             database_url=os.getenv(
                 "DATABASE_URL",
-                "postgresql+asyncpg://lemitly:lemitly@localhost:5432/lemitly",
+                "" if os.getenv("APP_ENV", "development") == "production" else "postgresql+asyncpg://lemitly:lemitly@localhost:5432/lemitly",
             ),
             database_ssl_mode=os.getenv("DATABASE_SSL_MODE", "auto").lower(),
             database_ssl_ca_file=os.getenv(
