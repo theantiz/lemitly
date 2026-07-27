@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from pathlib import Path
 import ssl
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -83,6 +84,11 @@ def _make_asyncpg_ssl_context(
             raise ValueError(
                 "DATABASE_SSL_CA_FILE or AIVEN_CA_CERT_PATH is required when "
                 "DATABASE_SSL_MODE is verify-ca or verify-full."
+            )
+        if not Path(ca_file).is_file():
+            raise ValueError(
+                "DATABASE_SSL_CA_FILE or AIVEN_CA_CERT_PATH must point to an "
+                f"existing CA certificate file when DATABASE_SSL_MODE is {ssl_mode}."
             )
         context = ssl.create_default_context(
             ssl.Purpose.SERVER_AUTH,
