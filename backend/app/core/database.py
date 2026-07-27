@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncGenerator
 from pathlib import Path
 import ssl
@@ -36,6 +37,9 @@ def _database_url_without_asyncpg_ssl_options(
 ) -> tuple[str, str | None, str | None]:
     """Move libpq-style SSL query params out of the asyncpg SQLAlchemy URL."""
     parsed = urlsplit(database_url)
+    if parsed.scheme in {"postgres", "postgresql"}:
+        parsed = parsed._replace(scheme="postgresql+asyncpg")
+
     sslmode: str | None = None
     sslrootcert: str | None = None
     found_ssl_options = False
@@ -108,6 +112,8 @@ def _make_asyncpg_ssl_context(
 
 
 def get_database_url() -> str:
+    if not settings.database_url:
+        raise ValueError("DATABASE_URL environment variable is required and must not be empty.")
     database_url, _, _ = _database_url_without_asyncpg_ssl_options(
         settings.database_url
     )
@@ -127,7 +133,7 @@ def get_asyncpg_connect_args() -> dict[str, Any]:
     if ssl_mode == "auto":
         if not _is_aiven_postgres_url(database_url):
             return {}
-        ssl_mode = "require"
+        ssl_mode = "verify-full"
 
     return {
         "ssl": _make_asyncpg_ssl_context(
@@ -141,6 +147,10 @@ engine = create_async_engine(
     get_database_url(),
     echo=settings.debug,
     pool_pre_ping=True,
+    pool_size=10,
+    max_overflow=20,
+    pool_timeout=30,
+    pool_recycle=290,
     connect_args=get_asyncpg_connect_args(),
 )
 AsyncSessionLocal = async_sessionmaker(
@@ -159,3 +169,14 @@ async def verify_database_connection() -> int:
     async with engine.connect() as connection:
         result = await connection.execute(text("SELECT 1"))
         return result.scalar_one()
+
+
+async def wait_for_db(max_retries: int = 3) -> None:
+    for attempt in range(1, max_retries + 1):
+        try:
+            await verify_database_connection()
+            return
+        except Exception as e:
+            if attempt == max_retries:
+                raise RuntimeError(f"Failed to connect to the database after {max_retries} attempts") from e
+            await asyncio.sleep(2 ** attempt)

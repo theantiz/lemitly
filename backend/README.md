@@ -58,6 +58,33 @@ uvicorn app.main:app --reload
 If Alembic says `role "lemitly" does not exist`, rerun `./scripts/setup_local.sh`.
 If Alembic says `role "limitly" does not exist`, your `.env` has the old database spelling; `./scripts/setup_local.sh` rewrites it to `lemitly`.
 
+## Deploy on Render with Aiven Postgres
+
+This repo includes `render.yaml` for two Render web services:
+
+- `lemitly-api`: FastAPI backend from `backend/Dockerfile`
+- `lemitly-web`: Next.js frontend from `frontend`
+
+It intentionally does not create a Render Postgres database. Use your Aiven PostgreSQL connection string for the backend `DATABASE_URL`.
+
+Backend Render environment:
+
+```env
+DATABASE_URL=postgresql+asyncpg://avnadmin:YOUR_AIVEN_PASSWORD@YOUR_AIVEN_HOST:28466/defaultdb
+DATABASE_SSL_MODE=auto
+DATABASE_SSL_CA_FILE=
+FRONTEND_URL=https://lemitly-web.onrender.com
+CORS_ORIGINS=https://lemitly-web.onrender.com
+```
+
+Frontend Render environment:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=https://lemitly-api.onrender.com/api/v1
+```
+
+Render runs `alembic upgrade head` before starting the backend, so your Aiven database is migrated during deploy. Make sure the Aiven password is current before deploying.
+
 ## API
 
 All non-health responses use:

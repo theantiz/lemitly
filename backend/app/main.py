@@ -12,7 +12,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.v1 import accounts, auth, health, providers, trackers
 from app.core.config import get_settings
-from app.core.database import AsyncSessionLocal
+from app.core.database import AsyncSessionLocal, wait_for_db
 from app.core.logging import configure_logging
 from app.core.rate_limit import limiter
 from app.exceptions.custom import AppException
@@ -33,6 +33,7 @@ logger = logging.getLogger("lemitly.main")
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger.info("Starting Lemitly API")
+    await wait_for_db()
     async with AsyncSessionLocal() as db:
         service = ProviderService(db, ProviderRepository(db))
         await service.seed_default_providers()
