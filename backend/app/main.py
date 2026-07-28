@@ -68,8 +68,12 @@ app.add_middleware(
         "Accept",
         "X-CSRF-Token",
         "X-Requested-With",
+        # Capacitor native client headers
+        "X-Client-Platform",
+        "X-Refresh-Token",
     ],
     expose_headers=["X-Request-ID"],
+    max_age=600,  # Cache preflight for 10 min
 )
 
 
