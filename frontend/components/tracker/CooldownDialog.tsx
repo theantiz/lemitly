@@ -115,7 +115,7 @@ export function CooldownDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !submitting && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-full xs:max-w-md">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Cooldown' : 'Start Cooldown'}</DialogTitle>
           <DialogDescription>

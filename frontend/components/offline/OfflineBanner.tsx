@@ -17,7 +17,8 @@ export function OfflineBanner() {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: '100%', opacity: 0 }}
         transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-        className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 flex items-center gap-3 rounded-full bg-slate-900/90 px-4 py-2.5 text-sm font-medium text-slate-50 shadow-lg backdrop-blur-md border border-slate-700/50"
+        className="fixed left-1/2 z-50 -translate-x-1/2 flex items-center gap-3 rounded-full bg-slate-900/90 px-4 py-2.5 text-sm font-medium text-slate-50 shadow-lg backdrop-blur-md border border-slate-700/50"
+        style={{ bottom: 'calc(1rem + var(--safe-bottom))' }}
       >
         {!isOnline ? (
           <>

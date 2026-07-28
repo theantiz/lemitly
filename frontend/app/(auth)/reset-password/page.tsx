@@ -27,7 +27,7 @@ function ResetPasswordContent() {
         </p>
         <Link 
           href="/forgot-password"
-          className="inline-flex items-center justify-center h-10 rounded-md bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:bg-secondary/80 transition-colors mt-4"
+          className="inline-flex items-center justify-center h-12 min-h-[48px] rounded-md bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:bg-secondary/80 transition-colors mt-4"
         >
           Request new link
         </Link>
@@ -74,7 +74,7 @@ function ResetPasswordContent() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+              className="flex h-12 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 transition-all"
               placeholder="Min. 8 characters"
             />
           </div>
@@ -92,7 +92,7 @@ function ResetPasswordContent() {
               minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+              className="flex h-12 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 transition-all"
               placeholder="Confirm new password"
             />
           </div>
@@ -101,7 +101,7 @@ function ResetPasswordContent() {
         <button
           type="submit"
           disabled={loading || !password || !confirmPassword}
-          className="w-full flex items-center justify-center h-10 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-2"
+          className="w-full flex items-center justify-center h-12 min-h-[48px] rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-2"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Reset password'}
         </button>

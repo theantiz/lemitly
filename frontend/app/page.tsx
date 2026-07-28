@@ -252,9 +252,9 @@ export default function DashboardPage() {
 
   return (
     <AuthGuard>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <TopNav accounts={accounts} />
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <main className="mx-auto max-w-7xl px-4 py-6 pb-safe sm:px-6 md:py-10">
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}

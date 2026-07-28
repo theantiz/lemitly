@@ -96,7 +96,7 @@ export function AccountSection({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="Search by email or provider…"
-            className="h-9 rounded-lg pl-9 pr-3 bg-secondary/40 border-border/60 focus:border-primary/50 text-sm placeholder:text-muted-foreground/60"
+            className="h-11 rounded-lg pl-9 pr-3 bg-secondary/40 border-border/60 focus:border-primary/50 text-sm placeholder:text-muted-foreground/60"
             aria-label="Search Mail or Provider"
           />
           {query && (
@@ -113,7 +113,7 @@ export function AccountSection({
           )}
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full items-center gap-2 xs:w-auto">
           {/* Filter dropdown */}
           <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -121,7 +121,7 @@ export function AccountSection({
               variant="outline"
               size="sm"
               className={cn(
-                'h-9 gap-1.5 px-3 text-sm border-border/60 flex-1 sm:flex-initial',
+                'h-11 min-h-[44px] gap-1.5 px-3 text-sm border-border/60 flex-1 xs:flex-initial',
                 filter !== 'all' && 'border-foreground/30 text-foreground'
               )}
             >
@@ -156,10 +156,10 @@ export function AccountSection({
             <Button
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 px-3 text-sm border-border/60 flex-1 sm:flex-initial"
+              className="h-11 min-h-[44px] gap-1.5 px-3 text-sm border-border/60 flex-1 xs:flex-initial"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{sortLabel}</span>
+              <span className="hidden xs:inline">{sortLabel}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">

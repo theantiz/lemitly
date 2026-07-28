@@ -52,17 +52,17 @@ export function TopNav({ accounts = [] }: TopNavProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Left: brand */}
-        <div className="flex items-center">
-          <div className="leading-tight">
-            <p className="text-sm font-semibold tracking-tight">{APP.name}</p>
+    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md pt-safe">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: brand — min-w-0 prevents it from pushing icons off-screen */}
+        <div className="flex min-w-0 items-center">
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-sm font-semibold tracking-tight">{APP.name}</p>
           </div>
         </div>
 
-        {/* Right: actions */}
-        <div className="flex items-center gap-1.5">
+        {/* Right: actions — shrink-0 so icons are never cropped */}
+        <div className="flex shrink-0 items-center gap-1.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -86,7 +86,7 @@ export function TopNav({ accounts = [] }: TopNavProps) {
                   {coolingItems.length} service{coolingItems.length === 1 ? '' : 's'} cooling down
                 </p>
               </div>
-              <div className="max-h-64 overflow-y-auto divide-y divide-border/60">
+              <div className="max-h-[50dvh] overflow-y-auto divide-y divide-border/60">
                 {coolingItems.length === 0 ? (
                   <div className="p-4 text-center text-xs text-muted-foreground">
                     All tracked services are currently available!

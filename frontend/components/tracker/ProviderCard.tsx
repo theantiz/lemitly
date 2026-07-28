@@ -132,8 +132,8 @@ export function ProviderCard({
             onClick={() => onEditCooldown(tracker)}
           >
             <Pencil className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Edit Cooldown</span>
-            <span className="sm:hidden">Edit</span>
+            <span className="hidden xs:inline">Edit Cooldown</span>
+            <span className="xs:hidden">Edit</span>
           </Button>
         ) : (
           <Button
@@ -142,8 +142,8 @@ export function ProviderCard({
             onClick={() => onStartCooldown(tracker)}
           >
             <Play className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Start Cooldown</span>
-            <span className="sm:hidden">Start</span>
+            <span className="hidden xs:inline">Start Cooldown</span>
+            <span className="xs:hidden">Start</span>
           </Button>
         )}
         <DropdownMenu>

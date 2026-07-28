@@ -20,12 +20,12 @@ export function DashboardHeader({
           Manage your AI rate limits across accounts.
         </p>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button variant="outline" onClick={onAddManual}>
+      <div className="flex flex-col gap-2 xs:flex-row">
+        <Button variant="outline" onClick={onAddManual} className="min-h-[48px] w-full xs:w-auto">
           <SlidersHorizontal className="h-4 w-4" />
           Add Manual
         </Button>
-        <Button onClick={onAddGmail}>
+        <Button onClick={onAddGmail} className="min-h-[48px] w-full xs:w-auto">
           <Plus className="h-4 w-4" />
           Add Mail
         </Button>

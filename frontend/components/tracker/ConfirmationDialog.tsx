@@ -47,7 +47,7 @@ export function ConfirmationDialog({
   }
   return (
     <AlertDialog open={open} onOpenChange={(o) => !loading && onOpenChange(o)}>
-      <AlertDialogContent className="sm:max-w-md">
+      <AlertDialogContent className="w-full xs:max-w-md">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <span

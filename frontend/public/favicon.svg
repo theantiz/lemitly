@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <!-- Rounded-square background (matches iOS/Android app icon shape) -->
+  <rect width="512" height="512" rx="114" fill="#0a0a0a"/>
+
+  <!--
+    Lemitly logo: rounded-stroke L with an eye at the inner corner.
+    All coordinates are on a 512×512 canvas with 80px safe margin on each side.
+    Stroke weight: 40px  →  reads clearly down to 16×16 favicon.
+    linecap / linejoin = round for the smooth corner look of the original.
+  -->
+
+  <!-- ── L letterform — single path so the corner is continuous ──── -->
+  <path
+    d="M 180 88
+       L 180 310"
+    stroke="white"
+    stroke-width="44"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M 180 424
+       L 432 424"
+    stroke="white"
+    stroke-width="44"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- ── Eye — centered at the inner corner of the L (180, 368) ───── -->
+  <!-- Outer almond / lens shape -->
+  <path
+    d="M 90 368
+       C 115 318, 245 318, 270 368
+       C 245 418, 115 418, 90 368
+       Z"
+    stroke="white"
+    stroke-width="18"
+    stroke-linejoin="round"
+    fill="#0a0a0a"
+  />
+  <!-- Iris circle -->
+  <circle cx="180" cy="368" r="36" stroke="white" stroke-width="18" fill="#0a0a0a"/>
+  <!-- Pupil (filled white so it reads at tiny sizes) -->
+  <circle cx="180" cy="368" r="14" fill="white"/>
+</svg>

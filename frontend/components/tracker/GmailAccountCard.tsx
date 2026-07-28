@@ -130,7 +130,7 @@ export function GmailAccountCard({
         <div className="flex items-center gap-2">
           <StatusBadge
             status={dominantStatus}
-            className="hidden sm:inline-flex"
+            className="hidden xs:inline-flex"
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

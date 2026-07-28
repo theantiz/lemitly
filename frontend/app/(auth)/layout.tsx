@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-x-hidden bg-background px-4 py-10 pt-safe pb-safe">
       {/* Grid pattern */}
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.6]" />
 
