@@ -3,6 +3,9 @@ import type { ApiEnvelope } from '@/types/api';
 export const API_BASE_URL = 'https://leemitly.onrender.com/api/v1';
 
 const DEFAULT_TIMEOUT_MS = 60_000;
+const ACCESS_TOKEN_STORAGE_KEY = 'lemitly.accessToken';
+const REFRESH_TOKEN_STORAGE_KEY = 'lemitly.refreshToken';
+const CSRF_TOKEN_STORAGE_KEY = 'lemitly.csrfToken';
 
 /** Typed error surfaced to hooks/components. */
 export class ApiError extends Error {
@@ -40,19 +43,94 @@ let accessToken: string | null = null;
 let isRefreshing = false;
 let refreshSubscribers: Array<(token: string | null) => void> = [];
 
+type CapacitorWindow = Window & {
+  Capacitor?: {
+    isNativePlatform?: () => boolean;
+  };
+};
+
+function isNativeCapacitor(): boolean {
+  if (typeof window === 'undefined') return false;
+  return !!(window as CapacitorWindow).Capacitor?.isNativePlatform?.();
+}
+
+function readStorage(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value) {
+      window.localStorage.setItem(key, value);
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage failures; in-memory auth still works for this launch.
+  }
+}
+
 export function setAccessToken(token: string | null) {
   accessToken = token;
+  if (isNativeCapacitor()) {
+    writeStorage(ACCESS_TOKEN_STORAGE_KEY, token);
+  }
 }
 
 export function getAccessToken() {
   return accessToken;
 }
 
+export function hydrateAccessToken() {
+  if (accessToken) return accessToken;
+  if (!isNativeCapacitor()) return null;
+  accessToken = readStorage(ACCESS_TOKEN_STORAGE_KEY);
+  return accessToken;
+}
+
+export function setNativeRefreshSession(
+  refreshToken?: string | null,
+  csrfToken?: string | null
+) {
+  if (!isNativeCapacitor()) return;
+  if (refreshToken !== undefined) {
+    writeStorage(REFRESH_TOKEN_STORAGE_KEY, refreshToken);
+  }
+  if (csrfToken !== undefined) {
+    writeStorage(CSRF_TOKEN_STORAGE_KEY, csrfToken);
+  }
+}
+
+export function clearNativeAuthSession() {
+  accessToken = null;
+  writeStorage(ACCESS_TOKEN_STORAGE_KEY, null);
+  writeStorage(REFRESH_TOKEN_STORAGE_KEY, null);
+  writeStorage(CSRF_TOKEN_STORAGE_KEY, null);
+}
+
+export function getNativeRefreshHeaders(): HeadersInit {
+  if (!isNativeCapacitor()) return {};
+  const refreshToken = readStorage(REFRESH_TOKEN_STORAGE_KEY);
+  const csrfToken = readStorage(CSRF_TOKEN_STORAGE_KEY);
+  return {
+    ...(refreshToken ? { 'x-refresh-token': refreshToken } : {}),
+    ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+  };
+}
+
 /** Get a CSRF token from cookies if one exists (for non-GET requests). */
 function getCsrfToken(): string | null {
-  if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
-  return match ? decodeURIComponent(match[2]) : null;
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
+    if (match) return decodeURIComponent(match[2]);
+  }
+  return isNativeCapacitor() ? readStorage(CSRF_TOKEN_STORAGE_KEY) : null;
 }
 
 function onRefreshed(token: string | null) {
@@ -72,6 +150,10 @@ function buildHeaders(init?: HeadersInit, method: string = 'GET'): Headers {
     headers.set('Content-Type', 'application/json');
   }
   headers.set('Accept', 'application/json');
+
+  if (isNativeCapacitor()) {
+    headers.set('x-client-platform', 'capacitor');
+  }
 
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
@@ -194,13 +276,18 @@ export async function apiRequest<T>(
       try {
         const refreshResponse = await executeRequest<any>('/auth/refresh', {
           method: 'POST',
+          headers: getNativeRefreshHeaders(),
         });
+        setNativeRefreshSession(
+          refreshResponse.refresh_token,
+          refreshResponse.csrf_token
+        );
         setAccessToken(refreshResponse.access_token);
         onRefreshed(refreshResponse.access_token);
         // Retry original request
         return await executeRequest<T>(path, options);
       } catch (refreshError) {
-        setAccessToken(null);
+        clearNativeAuthSession();
         onRefreshed(null);
         
         // If refresh fails, we should redirect to login on the client.

@@ -48,6 +48,8 @@ async def test_login_success(api_client: AsyncClient):
     data = response.json()
     assert "access_token" in data
     assert "token_type" in data
+    assert "refresh_token" not in data
+    assert "csrf_token" not in data
     
     # Check cookies
     cookies = response.cookies
@@ -116,6 +118,38 @@ async def test_refresh_token(api_client: AsyncClient):
     refresh_resp = await api_client.post("/api/v1/auth/refresh", headers=headers)
     assert refresh_resp.status_code == 200
     assert "access_token" in refresh_resp.json()
+
+
+@pytest.mark.asyncio
+async def test_native_login_and_refresh_return_rotated_session_tokens(api_client: AsyncClient):
+    native_headers = {"x-client-platform": "capacitor"}
+
+    login_resp = await api_client.post(
+        "/api/v1/auth/login",
+        json={"email": "test@antiz.xyz", "password": "secure-password"},
+        headers=native_headers,
+    )
+    assert login_resp.status_code == 200
+    login_data = login_resp.json()
+    assert "access_token" in login_data
+    assert login_data["refresh_token"]
+    assert login_data["csrf_token"]
+
+    api_client.cookies.clear()
+    refresh_resp = await api_client.post(
+        "/api/v1/auth/refresh",
+        headers={
+            **native_headers,
+            "x-refresh-token": login_data["refresh_token"],
+            "x-csrf-token": login_data["csrf_token"],
+        },
+    )
+    assert refresh_resp.status_code == 200
+    refresh_data = refresh_resp.json()
+    assert "access_token" in refresh_data
+    assert refresh_data["refresh_token"]
+    assert refresh_data["csrf_token"]
+    assert refresh_data["refresh_token"] != login_data["refresh_token"]
 
 
 @pytest.mark.asyncio

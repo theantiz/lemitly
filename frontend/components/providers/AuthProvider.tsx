@@ -3,7 +3,12 @@
 import { useEffect, useState, useCallback, ReactNode } from 'react';
 import { AuthContext } from '@/lib/auth/context';
 import { authApi } from '@/lib/api/auth';
-import { setAccessToken } from '@/lib/api/client';
+import {
+  clearNativeAuthSession,
+  hydrateAccessToken,
+  setAccessToken,
+  setNativeRefreshSession,
+} from '@/lib/api/client';
 import type { User } from '@/types/auth';
 
 interface AuthProviderProps {
@@ -21,12 +26,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const checkAuth = useCallback(async () => {
     setIsLoading(true);
     try {
+      hydrateAccessToken();
+      const currentUser = await authApi.me();
+      setUser(currentUser);
+      setIsLoading(false);
+      return;
+    } catch {
+      // Access token may be missing or expired after a native process restart.
+    }
+
+    try {
       const tokenResp = await authApi.refresh();
+      setNativeRefreshSession(tokenResp.refresh_token, tokenResp.csrf_token);
       setAccessToken(tokenResp.access_token);
       const currentUser = await authApi.me();
       setUser(currentUser);
     } catch {
-      setAccessToken(null);
+      clearNativeAuthSession();
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -35,6 +51,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = useCallback(async (email: string, password: string) => {
     const tokenResp = await authApi.login({ email, password });
+    setNativeRefreshSession(tokenResp.refresh_token, tokenResp.csrf_token);
     setAccessToken(tokenResp.access_token);
     const currentUser = await authApi.me();
     setUser(currentUser);
@@ -46,7 +63,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (err) {
       // Ignore errors on logout
     } finally {
-      setAccessToken(null);
+      clearNativeAuthSession();
       setUser(null);
     }
   }, [setUser]);

@@ -1,6 +1,6 @@
 import { api } from './client';
+import { getNativeRefreshHeaders } from './client';
 import type { User, TokenResponse, MessageResponse } from '@/types/auth';
-import type { ApiEnvelope } from '@/types/api';
 
 /**
  * Transforms an ApiEnvelope<User> into just the User, mapping snake_case to camelCase.
@@ -29,11 +29,15 @@ export const authApi = {
   },
 
   async refresh(): Promise<TokenResponse> {
-    return api.post<TokenResponse>('/auth/refresh');
+    return api.post<TokenResponse>('/auth/refresh', undefined, {
+      headers: getNativeRefreshHeaders(),
+    });
   },
 
   async logout(): Promise<MessageResponse> {
-    return api.post<MessageResponse>('/auth/logout');
+    return api.post<MessageResponse>('/auth/logout', undefined, {
+      headers: getNativeRefreshHeaders(),
+    });
   },
 
   async logoutAll(): Promise<MessageResponse> {

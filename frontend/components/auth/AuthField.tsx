@@ -7,12 +7,14 @@ interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string;
   label: string;
   labelAction?: React.ReactNode;
+  endAdornment?: React.ReactNode;
 }
 
 export function AuthField({
   id,
   label,
   labelAction,
+  endAdornment,
   className,
   ...props
 }: AuthFieldProps) {
@@ -22,7 +24,22 @@ export function AuthField({
         <Label htmlFor={id}>{label}</Label>
         {labelAction}
       </div>
-      <Input id={id} className={cn('h-11 rounded-xl', className)} {...props} />
+      <div className="relative">
+        <Input
+          id={id}
+          className={cn(
+            'h-11 rounded-xl',
+            endAdornment && 'pr-12',
+            className
+          )}
+          {...props}
+        />
+        {endAdornment && (
+          <div className="absolute inset-y-0 right-0 flex items-center pr-2">
+            {endAdornment}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

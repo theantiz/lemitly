@@ -3,11 +3,11 @@ import { ReactNode } from 'react';
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div
-      className="relative grid min-h-dvh w-full place-items-center overflow-x-hidden bg-background"
+      className="fixed inset-0 grid w-full place-items-center overflow-y-auto overflow-x-hidden bg-background"
       style={{
         // Safe-area-aware padding on all sides for Capacitor / iPhone notch
-        paddingTop: 'max(2rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(2rem, env(safe-area-inset-bottom))',
+        paddingTop: 'max(1rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
         paddingLeft: 'max(1rem, env(safe-area-inset-left))',
         paddingRight: 'max(1rem, env(safe-area-inset-right))',
       }}

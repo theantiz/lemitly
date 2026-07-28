@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 
 from app.api.v1.dependencies import get_auth_service, get_current_user
 from app.core.config import get_settings
@@ -36,6 +36,28 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 _REFRESH_COOKIE = "refresh_token"
 _CSRF_COOKIE = "csrf_token"
 _CSRF_HEADER = "x-csrf-token"
+_REFRESH_HEADER = "x-refresh-token"
+_NATIVE_CLIENT_HEADER = "x-client-platform"
+
+
+def _is_native_client(platform: str | None) -> bool:
+    return platform == "capacitor"
+
+
+def _token_response_for_client(
+    token_resp: TokenResponse,
+    raw_refresh: str,
+    csrf_token: str,
+    client_platform: str | None,
+) -> TokenResponse:
+    if not _is_native_client(client_platform):
+        return token_resp
+    return TokenResponse(
+        access_token=token_resp.access_token,
+        token_type=token_resp.token_type,
+        refresh_token=raw_refresh,
+        csrf_token=csrf_token,
+    )
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -124,6 +146,7 @@ async def register(
 @router.post(
     "/login",
     response_model=TokenResponse,
+    response_model_exclude_none=True,
     summary="Login and obtain access + refresh tokens",
 )
 @limiter.limit("10/minute")
@@ -131,6 +154,7 @@ async def login(
     request: Request,
     response: Response,
     payload: LoginRequest,
+    x_client_platform: str | None = Header(default=None, alias=_NATIVE_CLIENT_HEADER),
     service: AuthService = Depends(get_auth_service),
 ) -> TokenResponse:
     user_agent = request.headers.get("user-agent")
@@ -138,7 +162,7 @@ async def login(
     token_resp, raw_refresh, csrf_token = await service.login(payload, user_agent, client_ip)
     _set_refresh_cookie(response, raw_refresh)
     _set_csrf_cookie(response, csrf_token)
-    return token_resp
+    return _token_response_for_client(token_resp, raw_refresh, csrf_token, x_client_platform)
 
 
 # ── Refresh ───────────────────────────────────────────────────────────────────
@@ -146,6 +170,7 @@ async def login(
 @router.post(
     "/refresh",
     response_model=TokenResponse,
+    response_model_exclude_none=True,
     summary="Rotate refresh token and get a new access token",
 )
 @limiter.limit("30/minute")
@@ -153,22 +178,27 @@ async def refresh_token(
     request: Request,
     response: Response,
     refresh_token: str | None = Cookie(default=None, alias=_REFRESH_COOKIE),
+    x_refresh_token: str | None = Header(default=None, alias=_REFRESH_HEADER),
+    x_client_platform: str | None = Header(default=None, alias=_NATIVE_CLIENT_HEADER),
     service: AuthService = Depends(get_auth_service),
 ) -> TokenResponse:
     _require_csrf(request, refresh_token)
-    if not refresh_token:
+    raw_refresh_token = refresh_token or (
+        x_refresh_token if _is_native_client(x_client_platform) else None
+    )
+    if not raw_refresh_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token cookie missing",
         )
     token_resp, new_raw, csrf_token = await service.refresh(
-        refresh_token,
+        raw_refresh_token,
         request.headers.get("user-agent"),
         request.client.host if request.client else None,
     )
     _set_refresh_cookie(response, new_raw)
     _set_csrf_cookie(response, csrf_token)
-    return token_resp
+    return _token_response_for_client(token_resp, new_raw, csrf_token, x_client_platform)
 
 
 # ── Logout ────────────────────────────────────────────────────────────────────
@@ -182,10 +212,15 @@ async def logout(
     request: Request,
     response: Response,
     refresh_token: str | None = Cookie(default=None, alias=_REFRESH_COOKIE),
+    x_refresh_token: str | None = Header(default=None, alias=_REFRESH_HEADER),
+    x_client_platform: str | None = Header(default=None, alias=_NATIVE_CLIENT_HEADER),
     service: AuthService = Depends(get_auth_service),
 ) -> MessageResponse:
     _require_csrf(request, refresh_token)
-    await service.logout(refresh_token)
+    raw_refresh_token = refresh_token or (
+        x_refresh_token if _is_native_client(x_client_platform) else None
+    )
+    await service.logout(raw_refresh_token)
     _clear_cookies(response)
     return MessageResponse(success=True, message="Logged out successfully")
 
