@@ -7,8 +7,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
+  DialogBody,
+  DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,13 @@ interface CooldownDialogProps {
   /** Receives the chosen hit-at timestamp. The backend calculates restore_at. */
   onConfirm: (lastLimitHitAt: string) => Promise<void>;
 }
+
+const PRESETS = [
+  { value: 'standard' as PresetOption, label: (days: number) => `Standard (In ${days} days)` },
+  { value: 'tomorrow' as PresetOption, label: () => 'Tomorrow' },
+  { value: 'in-2-days' as PresetOption, label: () => 'In 2 days' },
+  { value: 'custom' as PresetOption, label: () => 'Custom date & time' },
+];
 
 export function CooldownDialog({
   open,
@@ -115,128 +123,187 @@ export function CooldownDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !submitting && onOpenChange(o)}>
-      <DialogContent className="w-full xs:max-w-md">
+      <DialogContent>
+        {/* ── Header ─────────────────────────────────────────────────── */}
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit Cooldown' : 'Start Cooldown'}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? 'Edit Cooldown' : 'Start Cooldown'}
+          </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? 'Adjust when the cooldown gets over.'
-              : 'Enter when the cooldown ends and we\u2019ll track it for you.'}
+              ? 'Adjust when the cooldown ends.'
+              : "Enter when the cooldown ends and we'll track it for you."}
           </DialogDescription>
         </DialogHeader>
 
-        {/* Provider + email summary */}
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-background/40 p-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-foreground">
-            <ProviderLogo providerId={tracker.provider.id} size="md" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{tracker.provider.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{tracker.email}</p>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label>When will the cooldown end?</Label>
-          <RadioGroup
-            value={preset}
-            onValueChange={(v) => setPreset(v as PresetOption)}
-            className="gap-1.5"
-            disabled={submitting}
-          >
-            {[
-              { value: 'standard', label: `Standard (In ${tracker.cooldownDays} Days)` },
-              { value: 'tomorrow', label: 'Tomorrow' },
-              { value: 'in-2-days', label: 'In 2 Days' },
-              { value: 'custom', label: 'Custom Date & Time' },
-            ].map((opt) => (
-              <label
-                key={opt.value}
-                htmlFor={`preset-${opt.value}`}
-                className={cn(
-                  'flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 text-sm transition-colors',
-                  preset === opt.value
-                    ? 'border-primary/40 bg-primary/5'
-                    : 'border-border bg-background/40 hover:bg-background/70'
-                )}
-              >
-                <RadioGroupItem id={`preset-${opt.value}`} value={opt.value} />
-                {opt.label}
-              </label>
-            ))}
-          </RadioGroup>
-        </div>
-
-        {/* Custom date + time picker */}
-        {preset === 'custom' && (
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="cooldown-date">Date</Label>
-              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    id="cooldown-date"
-                    variant="outline"
-                    className="w-full justify-start font-normal"
-                    disabled={submitting}
-                  >
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    {format(customDate, 'MMM d, yyyy')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <CalendarPicker
-                    mode="single"
-                    selected={customDate}
-                    onSelect={(d) => {
-                      if (d) {
-                        setCustomDate(d);
-                        setCalendarOpen(false);
-                      }
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+        {/* ── Scrollable body ────────────────────────────────────────── */}
+        <DialogBody className="space-y-5">
+          {/* Provider + email card */}
+          <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-secondary/30 p-3.5 transition-colors hover:bg-secondary/50">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background/60 shadow-sm border border-border/40">
+              <ProviderLogo providerId={tracker.provider.id} size="md" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {tracker.provider.name}
+              </p>
+              <p className="truncate text-xs text-muted-foreground mt-0.5">
+                {tracker.email}
+              </p>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="cooldown-time">Time</Label>
-              <div className="relative">
-                <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="cooldown-time"
-                  type="time"
-                  value={customTime}
-                  onChange={(e) => setCustomTime(e.target.value)}
-                  className="pl-9"
-                  disabled={submitting}
-                />
+          </div>
+
+          {/* Cooldown preset selection */}
+          <div className="space-y-2.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              When will the cooldown end?
+            </Label>
+            <RadioGroup
+              value={preset}
+              onValueChange={(v) => setPreset(v as PresetOption)}
+              className="gap-2"
+              disabled={submitting}
+            >
+              {PRESETS.map((opt) => {
+                const label =
+                  opt.value === 'standard'
+                    ? opt.label(tracker.cooldownDays)
+                    : opt.label(0);
+                return (
+                  <label
+                    key={opt.value}
+                    htmlFor={`preset-${opt.value}`}
+                    className={cn(
+                      // Base
+                      'flex min-h-[56px] cursor-pointer items-center gap-3.5',
+                      'rounded-xl border px-4 py-3 text-sm transition-all',
+                      // Unselected
+                      preset !== opt.value &&
+                        'border-border/50 bg-secondary/20 hover:bg-secondary/40 hover:border-border',
+                      // Selected
+                      preset === opt.value &&
+                        'border-primary/40 bg-primary/8 shadow-sm',
+                      // Disabled
+                      submitting && 'cursor-not-allowed opacity-60'
+                    )}
+                  >
+                    <RadioGroupItem
+                      id={`preset-${opt.value}`}
+                      value={opt.value}
+                      className="shrink-0"
+                    />
+                    <span
+                      className={cn(
+                        'font-medium',
+                        preset === opt.value
+                          ? 'text-foreground'
+                          : 'text-muted-foreground'
+                      )}
+                    >
+                      {label}
+                    </span>
+                  </label>
+                );
+              })}
+            </RadioGroup>
+          </div>
+
+          {/* Custom date + time — stack on mobile, 2-col on desktop */}
+          {preset === 'custom' && (
+            <div className="grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-2">
+                <Label
+                  htmlFor="cooldown-date"
+                  className="block max-w-full text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  Date
+                </Label>
+                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      id="cooldown-date"
+                      variant="outline"
+                      className="h-11 w-full min-w-0 justify-start gap-2.5 overflow-hidden font-normal text-sm"
+                      disabled={submitting}
+                    >
+                      <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <span className="min-w-0 truncate">
+                        {format(customDate, 'MMM d, yyyy')}
+                      </span>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-auto p-0"
+                    align="start"
+                    sideOffset={8}
+                  >
+                    <CalendarPicker
+                      mode="single"
+                      selected={customDate}
+                      onSelect={(d) => {
+                        if (d) {
+                          setCustomDate(d);
+                          setCalendarOpen(false);
+                        }
+                      }}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="min-w-0 space-y-2">
+                <Label
+                  htmlFor="cooldown-time"
+                  className="block max-w-full text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  Time
+                </Label>
+                <div className="flex h-11 w-full min-w-0 items-center gap-2.5 rounded-md border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background">
+                  <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <Input
+                    id="cooldown-time"
+                    type="time"
+                    value={customTime}
+                    onChange={(e) => setCustomTime(e.target.value)}
+                    className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                    disabled={submitting}
+                  />
+                </div>
               </div>
             </div>
+          )}
+
+          {/* Estimated restore date card */}
+          <div className="rounded-xl border border-border/40 bg-secondary/20 px-4 py-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+              Estimated Restore Date
+            </p>
+            <p className="mt-1 text-base font-semibold text-foreground">
+              {formatDateTime(resolvedRestoreAt.toISOString())}
+            </p>
           </div>
-        )}
+        </DialogBody>
 
-        {/* Estimated restore date */}
-        <div className="rounded-lg border border-border/60 bg-background/30 px-3 py-2.5">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            Estimated Restore Date
-          </p>
-          <p className="mt-0.5 text-sm font-medium">
-            {formatDateTime(resolvedRestoreAt.toISOString())}
-          </p>
-        </div>
-
+        {/* ── Footer ─────────────────────────────────────────────────── */}
         <DialogFooter>
           <Button
             variant="outline"
+            size="dialog"
+            className="w-full sm:w-auto"
             onClick={() => onOpenChange(false)}
             disabled={submitting}
           >
             Cancel
           </Button>
-          <Button onClick={handleConfirm} disabled={submitting}>
-            {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {isEdit ? 'Save' : 'Start Cooldown'}
+          <Button
+            size="dialog"
+            className="w-full sm:w-auto"
+            onClick={handleConfirm}
+            disabled={submitting}
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isEdit ? 'Save Changes' : 'Start Cooldown'}
           </Button>
         </DialogFooter>
       </DialogContent>

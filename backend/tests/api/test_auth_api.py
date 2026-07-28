@@ -1,6 +1,8 @@
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import get_settings
+
 
 @pytest.mark.asyncio
 async def test_register_valid_domain(api_client: AsyncClient):
@@ -51,6 +53,17 @@ async def test_login_success(api_client: AsyncClient):
     cookies = response.cookies
     assert "refresh_token" in cookies
     assert "csrf_token" in cookies
+
+    max_age = get_settings().refresh_token_expire_days * 86400
+    set_cookie_headers = response.headers.get_list("set-cookie")
+    assert any(
+        "refresh_token=" in header and f"Max-Age={max_age}" in header
+        for header in set_cookie_headers
+    )
+    assert any(
+        "csrf_token=" in header and f"Max-Age={max_age}" in header
+        for header in set_cookie_headers
+    )
 
 
 @pytest.mark.asyncio

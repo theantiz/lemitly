@@ -6,8 +6,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
+  DialogBody,
+  DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { PROVIDER_LIST } from '@/constants/providers';
 import { ProviderLogo } from '@/components/providers/ProviderLogo';
 import type { GmailAccount, NewGmailInput } from '@/types';
+import { cn } from '@/lib/utils';
 
 interface AddGmailDialogProps {
   open: boolean;
@@ -99,87 +101,126 @@ export function AddGmailDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-full xs:max-w-md">
+      <DialogContent>
+        {/* ── Header ─────────────────────────────────────────────────── */}
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-primary" />
-            {isEditing ? 'Edit Connectors' : 'Add Mail'}
-          </DialogTitle>
-          <DialogDescription>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+              <Mail className="h-4 w-4 text-primary" />
+            </span>
+            <DialogTitle>
+              {isEditing ? 'Edit Connectors' : 'Add Mail Account'}
+            </DialogTitle>
+          </div>
+          <DialogDescription className="mt-1">
             Choose the connectors this mail account should track.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="gmail-email">Email Address</Label>
-            <Input
-              id="gmail-email"
-              type="email"
-              placeholder="you@gmail.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoFocus
-              disabled={submitting || isEditing}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Connectors</Label>
-            <div className="grid gap-2">
-              {PROVIDER_LIST.map((provider) => (
-                <div
-                  key={provider.slug}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-background/40 p-3 transition-colors hover:border-primary/40"
-                >
-                  <Checkbox
-                    id={`connector-${provider.slug}`}
-                    checked={selectedSlugs.includes(provider.slug)}
-                    onCheckedChange={(checked) =>
-                      toggleProvider(provider.slug, checked === true)
-                    }
-                    disabled={submitting}
-                  />
-                  <Label
-                    htmlFor={`connector-${provider.slug}`}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-                      <ProviderLogo providerId={provider.slug} size="sm" />
-                    </span>
-                    <span className="flex-1 truncate text-sm font-medium">
-                      {provider.name}
-                    </span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {provider.cooldownDays} Days
-                    </span>
-                  </Label>
-                </div>
-              ))}
+        {/* ── Scrollable body ────────────────────────────────────────── */}
+        <DialogBody>
+          <form
+            id="add-gmail-form"
+            onSubmit={handleSubmit}
+            className="space-y-5"
+          >
+            {/* Email field */}
+            <div className="space-y-2">
+              <Label
+                htmlFor="gmail-email"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                Email Address
+              </Label>
+              <Input
+                id="gmail-email"
+                type="email"
+                placeholder="you@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+                disabled={submitting || isEditing}
+                className="h-11"
+              />
             </div>
-          </div>
 
-          {error && (
-            <p className="text-xs text-destructive" role="alert">
-              {error}
-            </p>
-          )}
+            {/* Provider connector list */}
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Connectors
+              </Label>
+              <div className="grid gap-2">
+                {PROVIDER_LIST.map((provider) => {
+                  const checked = selectedSlugs.includes(provider.slug);
+                  return (
+                    <label
+                      key={provider.slug}
+                      htmlFor={`connector-${provider.slug}`}
+                      className={cn(
+                        'flex min-h-[56px] cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3',
+                        'transition-all',
+                        checked
+                          ? 'border-primary/40 bg-primary/8'
+                          : 'border-border/50 bg-secondary/20 hover:bg-secondary/40 hover:border-border',
+                        submitting && 'cursor-not-allowed opacity-60'
+                      )}
+                    >
+                      <Checkbox
+                        id={`connector-${provider.slug}`}
+                        checked={checked}
+                        onCheckedChange={(c) =>
+                          toggleProvider(provider.slug, c === true)
+                        }
+                        disabled={submitting}
+                        className="shrink-0"
+                      />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/60 border border-border/40">
+                        <ProviderLogo providerId={provider.slug} size="sm" />
+                      </span>
+                      <span className="flex-1 truncate text-sm font-medium text-foreground">
+                        {provider.name}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        {provider.cooldownDays}d
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {isEditing ? 'Save' : 'Create'}
-            </Button>
-          </DialogFooter>
-        </form>
+            {/* Validation error */}
+            {error && (
+              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive" role="alert">
+                {error}
+              </p>
+            )}
+          </form>
+        </DialogBody>
+
+        {/* ── Footer ─────────────────────────────────────────────────── */}
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            size="dialog"
+            className="w-full sm:w-auto"
+            onClick={() => handleOpenChange(false)}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="add-gmail-form"
+            size="dialog"
+            className="w-full sm:w-auto"
+            disabled={submitting}
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isEditing ? 'Save Changes' : 'Create Account'}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

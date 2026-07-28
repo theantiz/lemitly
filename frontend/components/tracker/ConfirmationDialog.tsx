@@ -45,29 +45,44 @@ export function ConfirmationDialog({
       setLoading(false);
     }
   }
+
   return (
     <AlertDialog open={open} onOpenChange={(o) => !loading && onOpenChange(o)}>
-      <AlertDialogContent className="w-full xs:max-w-md">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2">
+          {/* Icon + Title row */}
+          <div className="flex items-start gap-3.5">
             <span
               className={cn(
-                'flex h-8 w-8 items-center justify-center rounded-lg',
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
                 destructive
                   ? 'bg-destructive/10 text-destructive'
                   : 'bg-primary/10 text-primary'
               )}
             >
-              <AlertTriangle className="h-4 w-4" />
+              <AlertTriangle className="h-5 w-5" />
             </span>
-            {title}
-          </AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+            <div className="flex-1 pt-0.5">
+              <AlertDialogTitle>{title}</AlertDialogTitle>
+              <AlertDialogDescription className="mt-1.5">
+                {description}
+              </AlertDialogDescription>
+            </div>
+          </div>
         </AlertDialogHeader>
+
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel
+            disabled={loading}
+            className="w-full sm:w-auto"
+          >
+            Cancel
+          </AlertDialogCancel>
           <AlertDialogAction
-            className={cn(destructive && buttonVariants({ variant: 'danger' }))}
+            className={cn(
+              'w-full sm:w-auto',
+              destructive && buttonVariants({ variant: 'danger' })
+            )}
             onClick={handleConfirm}
             disabled={loading}
           >

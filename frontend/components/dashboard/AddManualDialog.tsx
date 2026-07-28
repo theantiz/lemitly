@@ -6,8 +6,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
+  DialogBody,
+  DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -76,76 +77,113 @@ export function AddManualDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-full xs:max-w-md">
+      <DialogContent>
+        {/* ── Header ─────────────────────────────────────────────────── */}
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-primary" />
-            Add Manual Tracker
-          </DialogTitle>
-          <DialogDescription>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+              <SlidersHorizontal className="h-4 w-4 text-primary" />
+            </span>
+            <DialogTitle>Add Manual Tracker</DialogTitle>
+          </div>
+          <DialogDescription className="mt-1">
             Track a custom provider with a manual cooldown window.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="manual-provider">Provider Name</Label>
-            <Input
-              id="manual-provider"
-              placeholder="e.g. OpenAI Codex Free tier"
-              value={providerName}
-              onChange={(e) => setProviderName(e.target.value)}
-              autoFocus
-              disabled={submitting}
-            />
-          </div>
+        {/* ── Scrollable body ────────────────────────────────────────── */}
+        <DialogBody>
+          <form id="add-manual-form" onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-2">
+              <Label
+                htmlFor="manual-provider"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                Provider Name
+              </Label>
+              <Input
+                id="manual-provider"
+                placeholder="e.g. OpenAI Codex Free tier"
+                value={providerName}
+                onChange={(e) => setProviderName(e.target.value)}
+                autoFocus
+                disabled={submitting}
+                className="h-11"
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="manual-email">Email</Label>
-            <Input
-              id="manual-email"
-              type="email"
-              placeholder="you@gmail.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={submitting}
-            />
-          </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="manual-email"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                Email
+              </Label>
+              <Input
+                id="manual-email"
+                type="email"
+                placeholder="you@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+                className="h-11"
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="manual-duration">Cooldown (days)</Label>
-            <Input
-              id="manual-duration"
-              type="number"
-              min={1}
-              placeholder="30"
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              disabled={submitting}
-            />
-          </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="manual-duration"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                Cooldown Duration (days)
+              </Label>
+              <Input
+                id="manual-duration"
+                type="number"
+                min={1}
+                placeholder="30"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                disabled={submitting}
+                className="h-11"
+              />
+            </div>
 
-          {error && (
-            <p className="text-xs text-destructive" role="alert">
-              {error}
-            </p>
-          )}
+            {/* Validation error */}
+            {error && (
+              <p
+                className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
+          </form>
+        </DialogBody>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Create
-            </Button>
-          </DialogFooter>
-        </form>
+        {/* ── Footer ─────────────────────────────────────────────────── */}
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            size="dialog"
+            className="w-full sm:w-auto"
+            onClick={() => handleOpenChange(false)}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="add-manual-form"
+            size="dialog"
+            className="w-full sm:w-auto"
+            disabled={submitting}
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            Create Tracker
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

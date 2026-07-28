@@ -131,4 +131,28 @@
     max-width: 100%;
     overflow-x: hidden;
   }
+
+  /* ── Dialog / Modal helpers ────────────────────────────────────────── */
+
+  /* Radix Dialog sets [data-scroll-locked] on body when open.
+     Override so body scroll is properly restored after close. */
+  body[data-scroll-locked] {
+    /* Radix handles this natively — keep overflow visible for now */
+    overflow: hidden !important;
+  }
+
+  /* Safe-area-aware dialog footer padding utility */
+  .dialog-footer-safe {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  /* Glassmorphism-style overlay for dialogs */
+  .dialog-overlay-blur {
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  /* Capacitor WebView: ensure dialogs are above native UI */
+  .z-dialog { z-index: 50; }
+  .z-dialog-overlay { z-index: 50; }
 }
