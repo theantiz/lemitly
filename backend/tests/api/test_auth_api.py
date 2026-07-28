@@ -49,7 +49,7 @@ async def test_login_success(api_client: AsyncClient):
     assert "access_token" in data
     assert "token_type" in data
     assert "refresh_token" not in data
-    assert "csrf_token" not in data
+    assert data["csrf_token"]
     
     # Check cookies
     cookies = response.cookies
@@ -117,7 +117,10 @@ async def test_refresh_token(api_client: AsyncClient):
     # 2. Refresh the token
     refresh_resp = await api_client.post("/api/v1/auth/refresh", headers=headers)
     assert refresh_resp.status_code == 200
-    assert "access_token" in refresh_resp.json()
+    refresh_data = refresh_resp.json()
+    assert "access_token" in refresh_data
+    assert refresh_data["csrf_token"]
+    assert "refresh_token" not in refresh_data
 
 
 @pytest.mark.asyncio

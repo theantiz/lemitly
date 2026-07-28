@@ -53,8 +53,9 @@ export function isCapacitor(): boolean {
 
 // ── Auth Token Management ─────────────────────────────────────────────────────
 
+const STORAGE_KEY_ACCESS = 'lm_access_token';
 const STORAGE_KEY_REFRESH = 'lm_refresh_token';
-const STORAGE_KEY_CSRF    = 'lm_csrf_token';
+const STORAGE_KEY_CSRF = 'lm_csrf_token';
 
 let accessToken: string | null = null;
 let isRefreshing = false;
@@ -62,17 +63,39 @@ let refreshSubscribers: Array<(token: string | null) => void> = [];
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+  try {
+    if (token) {
+      localStorage.setItem(STORAGE_KEY_ACCESS, token);
+    } else {
+      localStorage.removeItem(STORAGE_KEY_ACCESS);
+    }
+  } catch {
+    // localStorage unavailable — keep token in memory only
+  }
 }
 
 export function getAccessToken() {
+  if (accessToken) return accessToken;
+  try {
+    accessToken = localStorage.getItem(STORAGE_KEY_ACCESS);
+  } catch {
+    accessToken = null;
+  }
   return accessToken;
 }
 
-/** Persist refresh + CSRF tokens for Capacitor (stored in localStorage). */
-export function saveCapacitorTokens(refreshToken: string, csrfToken: string) {
+/** Persist refresh + CSRF tokens when the backend returns them in the response body. */
+export function saveCapacitorTokens(
+  refreshToken: string | null | undefined,
+  csrfToken: string | null | undefined
+) {
   try {
-    localStorage.setItem(STORAGE_KEY_REFRESH, refreshToken);
-    localStorage.setItem(STORAGE_KEY_CSRF, csrfToken);
+    if (refreshToken) {
+      localStorage.setItem(STORAGE_KEY_REFRESH, refreshToken);
+    }
+    if (csrfToken) {
+      localStorage.setItem(STORAGE_KEY_CSRF, csrfToken);
+    }
   } catch {
     // localStorage unavailable — silently ignore
   }
@@ -99,6 +122,7 @@ export function getStoredCsrfToken(): string | null {
 /** Clear all persisted tokens (Capacitor path). */
 export function clearStoredTokens() {
   try {
+    localStorage.removeItem(STORAGE_KEY_ACCESS);
     localStorage.removeItem(STORAGE_KEY_REFRESH);
     localStorage.removeItem(STORAGE_KEY_CSRF);
   } catch {
@@ -108,10 +132,10 @@ export function clearStoredTokens() {
 
 /** Get a CSRF token — localStorage for Capacitor, cookie otherwise. */
 function getCsrfToken(): string | null {
-  if (isCapacitor()) {
-    return getStoredCsrfToken();
-  }
-  // Cookie-based fallback for browser
+  const stored = getStoredCsrfToken();
+  if (stored) return stored;
+
+  // Cookie-based fallback for same-site browser deployments
   if (typeof document === 'undefined') return null;
   const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
   return match ? decodeURIComponent(match[2]) : null;
@@ -135,8 +159,9 @@ function buildHeaders(init?: HeadersInit, method: string = 'GET'): Headers {
   }
   headers.set('Accept', 'application/json');
 
-  if (accessToken) {
-    headers.set('Authorization', `Bearer ${accessToken}`);
+  const token = getAccessToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   // Tell backend this is a Capacitor native client so it returns tokens in body
@@ -270,9 +295,7 @@ export async function apiRequest<T>(
         });
         setAccessToken(refreshResponse.access_token);
         // Persist new tokens if returned in body (Capacitor)
-        if (refreshResponse.refresh_token && refreshResponse.csrf_token) {
-          saveCapacitorTokens(refreshResponse.refresh_token, refreshResponse.csrf_token);
-        }
+        saveCapacitorTokens(refreshResponse.refresh_token, refreshResponse.csrf_token);
         onRefreshed(refreshResponse.access_token);
         // Retry original request
         return await executeRequest<T>(path, options);

@@ -51,7 +51,11 @@ def _token_response_for_client(
     client_platform: str | None,
 ) -> TokenResponse:
     if not _is_native_client(client_platform):
-        return token_resp
+        return TokenResponse(
+            access_token=token_resp.access_token,
+            token_type=token_resp.token_type,
+            csrf_token=csrf_token,
+        )
     return TokenResponse(
         access_token=token_resp.access_token,
         token_type=token_resp.token_type,

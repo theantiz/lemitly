@@ -5,6 +5,7 @@ import { AuthContext } from '@/lib/auth/context';
 import { authApi } from '@/lib/api/auth';
 import {
   setAccessToken,
+  getAccessToken,
   saveCapacitorTokens,
   getStoredRefreshToken,
   clearStoredTokens,
@@ -81,13 +82,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     try {
+      if (getAccessToken()) {
+        const currentUser = await authApi.me();
+        setUser(currentUser);
+        return;
+      }
+
       const tokenResp = await authApi.refresh();
       setAccessToken(tokenResp.access_token);
 
       // Persist rotated tokens (Capacitor)
-      if (tokenResp.refresh_token && tokenResp.csrf_token) {
-        saveCapacitorTokens(tokenResp.refresh_token, tokenResp.csrf_token);
-      }
+      saveCapacitorTokens(tokenResp.refresh_token, tokenResp.csrf_token);
 
       const currentUser = await authApi.me();
       setUser(currentUser);
@@ -126,9 +131,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setAccessToken(tokenResp.access_token);
 
     // Capacitor: persist tokens returned in response body
-    if (tokenResp.refresh_token && tokenResp.csrf_token) {
-      saveCapacitorTokens(tokenResp.refresh_token, tokenResp.csrf_token);
-    }
+    saveCapacitorTokens(tokenResp.refresh_token, tokenResp.csrf_token);
 
     const currentUser = await authApi.me();
     setUser(currentUser);
