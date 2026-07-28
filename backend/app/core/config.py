@@ -29,6 +29,8 @@ class Settings(BaseModel):
         default_factory=lambda: [
             "http://localhost:3000",
             "http://127.0.0.1:3000",
+            "capacitor://localhost",
+            "http://localhost",
         ]
     )
 
@@ -94,6 +96,8 @@ class Settings(BaseModel):
             else [
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
+                "capacitor://localhost",
+                "http://localhost",
             ],
             log_level=os.getenv("LOG_LEVEL", "INFO"),
             jwt_secret_key=os.getenv("JWT_SECRET_KEY", "CHANGE_ME_BEFORE_PRODUCTION_USE_A_STRONG_SECRET"),

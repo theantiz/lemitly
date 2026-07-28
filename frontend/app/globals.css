@@ -41,6 +41,8 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: 'cv11', 'ss01';
     text-rendering: optimizeLegibility;
+    overflow-y: hidden;
+    overscroll-behavior-y: none;
   }
 
   ::selection {
