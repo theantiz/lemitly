@@ -277,12 +277,19 @@ export async function apiRequest<T>(
         // Retry original request
         return await executeRequest<T>(path, options);
       } catch (refreshError) {
-        setAccessToken(null);
-        clearStoredTokens();
-        onRefreshed(null);
+        const refreshIsUnauthorized =
+          refreshError instanceof ApiError && refreshError.status === 401;
 
-        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-          window.location.href = '/login';
+        if (refreshIsUnauthorized) {
+          setAccessToken(null);
+          clearStoredTokens();
+          onRefreshed(null);
+
+          if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+            window.location.href = '/login';
+          }
+        } else {
+          onRefreshed(accessToken);
         }
 
         throw refreshError;

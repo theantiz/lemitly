@@ -17,27 +17,66 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+const STORAGE_KEY_USER = 'lm_auth_user';
+
+function readStoredUser(): User | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_USER);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<User>;
+    if (!parsed.id || !parsed.email) return null;
+    return parsed as User;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredUser(user: User): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+  } catch {
+    // localStorage unavailable — auth still works for the current page lifetime
+  }
+}
+
+function clearStoredUser(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY_USER);
+  } catch {
+    // ignore
+  }
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUserState] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(() => readStoredUser());
   const [isLoading, setIsLoading] = useState(true);
 
   const setUser = useCallback((newUser: User | null) => {
     setUserState(newUser);
+    if (newUser) {
+      saveStoredUser(newUser);
+    } else {
+      clearStoredUser();
+    }
   }, []);
 
   /**
-   * checkAuth — called on app startup to restore session.
+   * restoreSession — called on app startup and app/tab resume.
    *
    * IMPORTANT: Only clear stored tokens on 401 Unauthorized.
    * Network errors / timeouts / cold-starts should NOT log the user out —
    * they are transient and the token is still valid.
    */
-  const checkAuth = useCallback(async () => {
-    setIsLoading(true);
+  const restoreSession = useCallback(async (showLoading: boolean) => {
+    if (showLoading) setIsLoading(true);
 
     // Capacitor: if nothing stored, skip immediately — user never logged in
     if (isCapacitor() && !getStoredRefreshToken()) {
-      setIsLoading(false);
+      setAccessToken(null);
+      clearStoredTokens();
+      setUser(null);
+      if (showLoading) setIsLoading(false);
       return;
     }
 
@@ -65,12 +104,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
         clearStoredTokens();
         setUser(null);
       }
-      // For any other error: leave state as-is (user stays "not yet authed"
-      // until a retry or the next page they visit triggers another check)
+      // For any other error: leave state as-is. If a previous user was stored,
+      // the dashboard can stay open and serve local/offline data.
     } finally {
-      setIsLoading(false);
+      if (showLoading) setIsLoading(false);
     }
   }, [setUser]);
+
+  const checkAuth = useCallback(async () => {
+    await restoreSession(true);
+  }, [restoreSession]);
 
   /**
    * login — authenticates and persists the session.
@@ -110,6 +153,31 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  // Refresh silently when the web app/native WebView comes back to the foreground.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const refreshIfActive = () => {
+      if (user) {
+        void restoreSession(false);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshIfActive();
+      }
+    };
+
+    window.addEventListener('focus', refreshIfActive);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      window.removeEventListener('focus', refreshIfActive);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [restoreSession, user]);
 
   return (
     <AuthContext.Provider
