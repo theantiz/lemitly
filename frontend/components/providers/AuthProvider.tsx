@@ -4,10 +4,11 @@ import { useEffect, useState, useCallback, ReactNode } from 'react';
 import { AuthContext } from '@/lib/auth/context';
 import { authApi } from '@/lib/api/auth';
 import {
-  clearNativeAuthSession,
-  hydrateAccessToken,
   setAccessToken,
-  setNativeRefreshSession,
+  saveCapacitorTokens,
+  getStoredRefreshToken,
+  clearStoredTokens,
+  isCapacitor,
 } from '@/lib/api/client';
 import type { User } from '@/types/auth';
 
@@ -23,52 +24,77 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUserState(newUser);
   }, []);
 
+  /**
+   * checkAuth — called on app startup.
+   *
+   * Browser path:  POST /auth/refresh (uses httpOnly refresh cookie)
+   * Capacitor path: same endpoint but with x-refresh-token header
+   *                 (persisted in localStorage for up to 20 days)
+   */
   const checkAuth = useCallback(async () => {
     setIsLoading(true);
-    try {
-      hydrateAccessToken();
-      const currentUser = await authApi.me();
-      setUser(currentUser);
+
+    // Capacitor: if no stored refresh token, skip → user not logged in
+    if (isCapacitor() && !getStoredRefreshToken()) {
       setIsLoading(false);
       return;
-    } catch {
-      // Access token may be missing or expired after a native process restart.
     }
 
     try {
       const tokenResp = await authApi.refresh();
-      setNativeRefreshSession(tokenResp.refresh_token, tokenResp.csrf_token);
       setAccessToken(tokenResp.access_token);
+
+      // Persist rotated tokens (Capacitor)
+      if (tokenResp.refresh_token && tokenResp.csrf_token) {
+        saveCapacitorTokens(tokenResp.refresh_token, tokenResp.csrf_token);
+      }
+
       const currentUser = await authApi.me();
       setUser(currentUser);
     } catch {
-      clearNativeAuthSession();
+      setAccessToken(null);
+      clearStoredTokens();
       setUser(null);
     } finally {
       setIsLoading(false);
     }
   }, [setUser]);
 
+  /**
+   * login — authenticates and persists the session.
+   *
+   * Capacitor: stores refresh_token + csrf_token in localStorage.
+   * Browser:   tokens are stored in httpOnly cookies by the server.
+   */
   const login = useCallback(async (email: string, password: string) => {
     const tokenResp = await authApi.login({ email, password });
-    setNativeRefreshSession(tokenResp.refresh_token, tokenResp.csrf_token);
     setAccessToken(tokenResp.access_token);
+
+    // Capacitor: persist tokens returned in response body
+    if (tokenResp.refresh_token && tokenResp.csrf_token) {
+      saveCapacitorTokens(tokenResp.refresh_token, tokenResp.csrf_token);
+    }
+
     const currentUser = await authApi.me();
     setUser(currentUser);
   }, [setUser]);
 
+  /**
+   * logout — clears tokens everywhere.
+   */
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
-    } catch (err) {
-      // Ignore errors on logout
+    } catch {
+      // Ignore server errors on logout
     } finally {
-      clearNativeAuthSession();
+      setAccessToken(null);
+      clearStoredTokens();
       setUser(null);
     }
   }, [setUser]);
 
-  // Check auth on initial load
+  // Restore session on startup
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);

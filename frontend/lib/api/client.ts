@@ -3,9 +3,6 @@ import type { ApiEnvelope } from '@/types/api';
 export const API_BASE_URL = 'https://leemitly.onrender.com/api/v1';
 
 const DEFAULT_TIMEOUT_MS = 60_000;
-const ACCESS_TOKEN_STORAGE_KEY = 'lemitly.accessToken';
-const REFRESH_TOKEN_STORAGE_KEY = 'lemitly.refreshToken';
-const CSRF_TOKEN_STORAGE_KEY = 'lemitly.csrfToken';
 
 /** Typed error surfaced to hooks/components. */
 export class ApiError extends Error {
@@ -37,100 +34,83 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   raw?: boolean;
 }
 
-// ── Auth Token Management ──────────────────────────────────────────────────
+// ── Platform detection ────────────────────────────────────────────────────────
+
+/**
+ * Detect Capacitor native WebView.
+ * In Capacitor, window.Capacitor is injected by the native bridge.
+ * We use this to switch to the header-based token flow instead of cookies
+ * (cookies are blocked in Capacitor WebViews for cross-origin requests).
+ */
+export function isCapacitor(): boolean {
+  if (typeof window === 'undefined') return false;
+  return !!(window as any).Capacitor;
+}
+
+// ── Auth Token Management ─────────────────────────────────────────────────────
+
+const STORAGE_KEY_REFRESH = 'lm_refresh_token';
+const STORAGE_KEY_CSRF    = 'lm_csrf_token';
 
 let accessToken: string | null = null;
 let isRefreshing = false;
 let refreshSubscribers: Array<(token: string | null) => void> = [];
 
-type CapacitorWindow = Window & {
-  Capacitor?: {
-    isNativePlatform?: () => boolean;
-  };
-};
-
-function isNativeCapacitor(): boolean {
-  if (typeof window === 'undefined') return false;
-  return !!(window as CapacitorWindow).Capacitor?.isNativePlatform?.();
-}
-
-function readStorage(key: string): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string | null) {
-  if (typeof window === 'undefined') return;
-  try {
-    if (value) {
-      window.localStorage.setItem(key, value);
-    } else {
-      window.localStorage.removeItem(key);
-    }
-  } catch {
-    // Ignore storage failures; in-memory auth still works for this launch.
-  }
-}
-
 export function setAccessToken(token: string | null) {
   accessToken = token;
-  if (isNativeCapacitor()) {
-    writeStorage(ACCESS_TOKEN_STORAGE_KEY, token);
-  }
 }
 
 export function getAccessToken() {
   return accessToken;
 }
 
-export function hydrateAccessToken() {
-  if (accessToken) return accessToken;
-  if (!isNativeCapacitor()) return null;
-  accessToken = readStorage(ACCESS_TOKEN_STORAGE_KEY);
-  return accessToken;
-}
-
-export function setNativeRefreshSession(
-  refreshToken?: string | null,
-  csrfToken?: string | null
-) {
-  if (!isNativeCapacitor()) return;
-  if (refreshToken !== undefined) {
-    writeStorage(REFRESH_TOKEN_STORAGE_KEY, refreshToken);
-  }
-  if (csrfToken !== undefined) {
-    writeStorage(CSRF_TOKEN_STORAGE_KEY, csrfToken);
+/** Persist refresh + CSRF tokens for Capacitor (stored in localStorage). */
+export function saveCapacitorTokens(refreshToken: string, csrfToken: string) {
+  try {
+    localStorage.setItem(STORAGE_KEY_REFRESH, refreshToken);
+    localStorage.setItem(STORAGE_KEY_CSRF, csrfToken);
+  } catch {
+    // localStorage unavailable — silently ignore
   }
 }
 
-export function clearNativeAuthSession() {
-  accessToken = null;
-  writeStorage(ACCESS_TOKEN_STORAGE_KEY, null);
-  writeStorage(REFRESH_TOKEN_STORAGE_KEY, null);
-  writeStorage(CSRF_TOKEN_STORAGE_KEY, null);
+/** Read persisted refresh token (Capacitor path). */
+export function getStoredRefreshToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY_REFRESH);
+  } catch {
+    return null;
+  }
 }
 
-export function getNativeRefreshHeaders(): HeadersInit {
-  if (!isNativeCapacitor()) return {};
-  const refreshToken = readStorage(REFRESH_TOKEN_STORAGE_KEY);
-  const csrfToken = readStorage(CSRF_TOKEN_STORAGE_KEY);
-  return {
-    ...(refreshToken ? { 'x-refresh-token': refreshToken } : {}),
-    ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-  };
+/** Read persisted CSRF token (Capacitor path). */
+export function getStoredCsrfToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY_CSRF);
+  } catch {
+    return null;
+  }
 }
 
-/** Get a CSRF token from cookies if one exists (for non-GET requests). */
+/** Clear all persisted tokens (Capacitor path). */
+export function clearStoredTokens() {
+  try {
+    localStorage.removeItem(STORAGE_KEY_REFRESH);
+    localStorage.removeItem(STORAGE_KEY_CSRF);
+  } catch {
+    // ignore
+  }
+}
+
+/** Get a CSRF token — localStorage for Capacitor, cookie otherwise. */
 function getCsrfToken(): string | null {
-  if (typeof document !== 'undefined') {
-    const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
-    if (match) return decodeURIComponent(match[2]);
+  if (isCapacitor()) {
+    return getStoredCsrfToken();
   }
-  return isNativeCapacitor() ? readStorage(CSRF_TOKEN_STORAGE_KEY) : null;
+  // Cookie-based fallback for browser
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
+  return match ? decodeURIComponent(match[2]) : null;
 }
 
 function onRefreshed(token: string | null) {
@@ -142,7 +122,7 @@ function subscribeTokenRefresh(cb: (token: string | null) => void) {
   refreshSubscribers.push(cb);
 }
 
-// ── Fetch Infrastructure ───────────────────────────────────────────────────
+// ── Fetch Infrastructure ──────────────────────────────────────────────────────
 
 function buildHeaders(init?: HeadersInit, method: string = 'GET'): Headers {
   const headers = new Headers(init);
@@ -151,15 +131,21 @@ function buildHeaders(init?: HeadersInit, method: string = 'GET'): Headers {
   }
   headers.set('Accept', 'application/json');
 
-  if (isNativeCapacitor()) {
-    headers.set('x-client-platform', 'capacitor');
-  }
-
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
-  // Include CSRF token for mutating requests if available
+  // Tell backend this is a Capacitor native client so it returns tokens in body
+  if (isCapacitor()) {
+    headers.set('x-client-platform', 'capacitor');
+    // Send stored refresh token as a header (Capacitor can't use cookies)
+    const storedRefresh = getStoredRefreshToken();
+    if (storedRefresh) {
+      headers.set('x-refresh-token', storedRefresh);
+    }
+  }
+
+  // Include CSRF token for mutating requests
   if (method !== 'GET' && method !== 'HEAD') {
     const csrf = getCsrfToken();
     if (csrf) {
@@ -202,7 +188,8 @@ async function executeRequest<T>(
       headers: buildHeaders(headers, method),
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: rest.signal ?? controller.signal,
-      credentials: 'include', // Needed for refresh/CSRF cookies
+      // Only send cookies in browser mode — Capacitor doesn't support cross-origin cookies
+      credentials: isCapacitor() ? 'omit' : 'include',
     });
   } catch (err) {
     clearTimeout(timeoutId);
@@ -276,26 +263,24 @@ export async function apiRequest<T>(
       try {
         const refreshResponse = await executeRequest<any>('/auth/refresh', {
           method: 'POST',
-          headers: getNativeRefreshHeaders(),
         });
-        setNativeRefreshSession(
-          refreshResponse.refresh_token,
-          refreshResponse.csrf_token
-        );
         setAccessToken(refreshResponse.access_token);
+        // Persist new tokens if returned in body (Capacitor)
+        if (refreshResponse.refresh_token && refreshResponse.csrf_token) {
+          saveCapacitorTokens(refreshResponse.refresh_token, refreshResponse.csrf_token);
+        }
         onRefreshed(refreshResponse.access_token);
         // Retry original request
         return await executeRequest<T>(path, options);
       } catch (refreshError) {
-        clearNativeAuthSession();
+        setAccessToken(null);
+        clearStoredTokens();
         onRefreshed(null);
-        
-        // If refresh fails, we should redirect to login on the client.
-        // We can dispatch an event or just do a hard redirect if in browser.
+
         if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-           window.location.href = '/login';
+          window.location.href = '/login';
         }
-        
+
         throw refreshError;
       } finally {
         isRefreshing = false;

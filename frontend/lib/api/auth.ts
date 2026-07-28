@@ -1,11 +1,9 @@
 import { api } from './client';
-import { getNativeRefreshHeaders } from './client';
 import type { User, TokenResponse, MessageResponse } from '@/types/auth';
+import type { ApiEnvelope } from '@/types/api';
 
 /**
  * Transforms an ApiEnvelope<User> into just the User, mapping snake_case to camelCase.
- * Note: Our UserRead backend schema is already close to camelCase (except is_active etc),
- * but let's map it safely.
  */
 function mapUser(apiUser: any): User {
   return {
@@ -25,19 +23,17 @@ export const authApi = {
   },
 
   async login(data: any): Promise<TokenResponse> {
+    // x-client-platform and credential mode are set automatically by client.ts
     return api.post<TokenResponse>('/auth/login', data);
   },
 
   async refresh(): Promise<TokenResponse> {
-    return api.post<TokenResponse>('/auth/refresh', undefined, {
-      headers: getNativeRefreshHeaders(),
-    });
+    // x-refresh-token header is injected automatically by client.ts for Capacitor
+    return api.post<TokenResponse>('/auth/refresh');
   },
 
   async logout(): Promise<MessageResponse> {
-    return api.post<MessageResponse>('/auth/logout', undefined, {
-      headers: getNativeRefreshHeaders(),
-    });
+    return api.post<MessageResponse>('/auth/logout');
   },
 
   async logoutAll(): Promise<MessageResponse> {
