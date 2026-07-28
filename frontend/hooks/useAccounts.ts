@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountsApi } from '@/lib/api/accounts';
 import { ApiError, describeError } from '@/lib/api/client';
 import {
+  deleteTrackerRecord,
   getOfflineAccountsWithTrackers,
   putAccount,
   putTracker,
@@ -36,6 +37,27 @@ interface UseAccountsResult {
   upsertTracker: (trackerId: string, updater: (t: ServiceTracker) => ServiceTracker) => void;
 }
 
+function withoutHiddenConnectorTrackers(
+  accounts: OfflineGmailAccount[]
+): OfflineGmailAccount[] {
+  return accounts.map((account) => {
+    if (account.offline?.tombstoned) return account;
+    return {
+      ...account,
+      trackers: account.trackers.filter((tracker) => !tracker.offline?.tombstoned),
+    };
+  });
+}
+
+async function deleteTrackersNotIn(accountId: string, trackerIds: Set<string>): Promise<void> {
+  const localTrackers = await getTrackersByAccount(accountId, true);
+  for (const tracker of localTrackers) {
+    if (!trackerIds.has(tracker.id)) {
+      await deleteTrackerRecord(tracker.id);
+    }
+  }
+}
+
 export function useAccounts(): UseAccountsResult {
   const [accounts, setAccounts] = useState<OfflineGmailAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,8 +68,9 @@ export function useAccounts(): UseAccountsResult {
   const reloadFromLocal = useCallback(async () => {
     // includeTombstoned = true so UI can show "pending delete" state
     const local = await getOfflineAccountsWithTrackers(true);
-    setAccounts(local);
-    return local;
+    const visible = withoutHiddenConnectorTrackers(local);
+    setAccounts(visible);
+    return visible;
   }, []);
 
   /**
@@ -229,6 +252,10 @@ export function useAccounts(): UseAccountsResult {
               })
             );
           }
+          await deleteTrackersNotIn(
+            updated.id,
+            new Set(updated.trackers.map((tracker) => tracker.id))
+          );
           await reloadFromLocal();
           return updated;
         } catch (err) {

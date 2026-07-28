@@ -65,7 +65,8 @@ export interface OfflineEntityState {
   dirty: boolean;
 }
 
-export type OfflineGmailAccount = GmailAccount & {
+export type OfflineGmailAccount = Omit<GmailAccount, 'trackers'> & {
+  trackers: OfflineServiceTracker[];
   offline?: OfflineEntityState;
 };
 

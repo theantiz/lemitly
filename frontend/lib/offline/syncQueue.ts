@@ -264,6 +264,11 @@ async function applyAccountSync(
       })
     );
   }
+
+  await deleteTrackersNotIn(
+    serverId,
+    new Set(account.trackers.map((tracker) => tracker.id))
+  );
 }
 
 async function remapAccountId(oldId: string, newId: string): Promise<void> {
@@ -296,6 +301,15 @@ async function remapAccountId(oldId: string, newId: string): Promise<void> {
       await updateSyncQueueItem(queueItem.id, {
         payload: { ...queueItem.payload, accountId: newId },
       });
+    }
+  }
+}
+
+async function deleteTrackersNotIn(accountId: string, trackerIds: Set<string>): Promise<void> {
+  const localTrackers = await getTrackersByAccount(accountId, true);
+  for (const tracker of localTrackers) {
+    if (!trackerIds.has(tracker.id)) {
+      await deleteTrackerRecord(tracker.id);
     }
   }
 }

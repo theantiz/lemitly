@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mail, Loader2 } from 'lucide-react';
+import { Check, Mail, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PROVIDER_LIST } from '@/constants/providers';
@@ -165,23 +164,58 @@ export function AddGmailDialog({
                         submitting && 'cursor-not-allowed opacity-60'
                       )}
                     >
-                      <Checkbox
+                      <input
                         id={`connector-${provider.slug}`}
+                        type="checkbox"
                         checked={checked}
-                        onCheckedChange={(c) =>
-                          toggleProvider(provider.slug, c === true)
+                        onChange={(event) =>
+                          toggleProvider(provider.slug, event.target.checked)
                         }
                         disabled={submitting}
-                        className="shrink-0"
+                        className="peer sr-only"
                       />
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/60 border border-border/40">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors',
+                          checked
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border bg-background text-transparent'
+                        )}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="sr-only">
+                        {checked ? 'Checked' : 'Unchecked'}
+                      </span>
+                      <span
+                        className={cn(
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/40',
+                          checked ? 'bg-background/60' : 'bg-secondary/30 opacity-60'
+                        )}
+                      >
                         <ProviderLogo providerId={provider.slug} size="sm" />
                       </span>
-                      <span className="flex-1 truncate text-sm font-medium text-foreground">
+                      <span
+                        className={cn(
+                          'flex-1 truncate text-sm font-medium',
+                          checked ? 'text-foreground' : 'text-muted-foreground'
+                        )}
+                      >
                         {provider.name}
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                         {provider.cooldownDays}d
+                      </span>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium',
+                          checked
+                            ? 'border-primary/30 bg-primary/10 text-foreground'
+                            : 'border-border bg-background/50 text-muted-foreground'
+                        )}
+                      >
+                        {checked ? 'On' : 'Off'}
                       </span>
                     </label>
                   );
