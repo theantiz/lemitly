@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountsApi } from '@/lib/api/accounts';
 import { ApiError, describeError } from '@/lib/api/client';
+import { useAuth } from '@/lib/auth/useAuth';
 import {
   deleteTrackerRecord,
   getOfflineAccountsWithTrackers,
@@ -59,6 +60,7 @@ async function deleteTrackersNotIn(accountId: string, trackerIds: Set<string>): 
 }
 
 export function useAccounts(): UseAccountsResult {
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [accounts, setAccounts] = useState<OfflineGmailAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -99,11 +101,12 @@ export function useAccounts(): UseAccountsResult {
         // Reload from IndexedDB to pick up reconciled state
         await reloadFromLocal();
       } catch (err) {
-        // If network error, just serve from local — that's the whole point
         if (err instanceof ApiError && err.code === 'network') {
           // Already serving from local, nothing more to do
+        } else if (err instanceof ApiError && err.status === 401) {
+          // Interceptor already attempted one refresh — session is truly expired
+          setError('Session expired. Please log in again.');
         } else {
-          // Surface non-network errors but don't block the local data
           console.warn('[useAccounts] Background sync error:', err);
         }
       }
@@ -114,9 +117,11 @@ export function useAccounts(): UseAccountsResult {
     }
   }, [reloadFromLocal]);
 
+  // Gate on auth readiness; also re-fetches when isAuthenticated transitions false → true
   useEffect(() => {
+    if (!isAuthenticated || authLoading) return;
     void refresh();
-  }, [refresh]);
+  }, [isAuthenticated, authLoading, refresh]);
 
   const addAccount = useCallback(
     async (input: NewGmailInput): Promise<GmailAccount> => {

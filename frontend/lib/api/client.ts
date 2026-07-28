@@ -260,6 +260,45 @@ async function executeRequest<T>(
   return payload as T;
 }
 
+/**
+ * Single-flight token refresh. Used by both the 401 interceptor in apiRequest
+ * and AuthProvider.restoreSession to prevent concurrent double-refresh.
+ */
+export async function refreshAccessToken(): Promise<string | null> {
+  if (isRefreshing) {
+    return new Promise<string | null>((resolve) => {
+      subscribeTokenRefresh(resolve);
+    });
+  }
+
+  isRefreshing = true;
+
+  try {
+    const refreshResponse = await executeRequest<any>('/auth/refresh', {
+      method: 'POST',
+    });
+    setAccessToken(refreshResponse.access_token);
+    saveCapacitorTokens(refreshResponse.refresh_token, refreshResponse.csrf_token);
+    onRefreshed(refreshResponse.access_token);
+    return refreshResponse.access_token;
+  } catch (refreshError) {
+    const refreshIsUnauthorized =
+      refreshError instanceof ApiError && refreshError.status === 401;
+
+    if (refreshIsUnauthorized) {
+      setAccessToken(null);
+      clearStoredTokens();
+      onRefreshed(null);
+    } else {
+      onRefreshed(accessToken);
+    }
+
+    throw refreshError;
+  } finally {
+    isRefreshing = false;
+  }
+}
+
 /** Interceptor layer with single-flight refresh logic. */
 export async function apiRequest<T>(
   path: string,
@@ -274,51 +313,23 @@ export async function apiRequest<T>(
         throw error;
       }
 
-      if (isRefreshing) {
-        // Wait for the in-progress refresh
-        return new Promise<T>((resolve, reject) => {
-          subscribeTokenRefresh((token) => {
-            if (token) {
-              resolve(executeRequest<T>(path, options));
-            } else {
-              reject(error);
-            }
-          });
-        });
-      }
-
-      isRefreshing = true;
-
+      let newToken: string | null = null;
       try {
-        const refreshResponse = await executeRequest<any>('/auth/refresh', {
-          method: 'POST',
-        });
-        setAccessToken(refreshResponse.access_token);
-        // Persist new tokens if returned in body (Capacitor)
-        saveCapacitorTokens(refreshResponse.refresh_token, refreshResponse.csrf_token);
-        onRefreshed(refreshResponse.access_token);
-        // Retry original request
-        return await executeRequest<T>(path, options);
+        newToken = await refreshAccessToken();
       } catch (refreshError) {
-        const refreshIsUnauthorized =
-          refreshError instanceof ApiError && refreshError.status === 401;
-
-        if (refreshIsUnauthorized) {
-          setAccessToken(null);
-          clearStoredTokens();
-          onRefreshed(null);
-
+        if (refreshError instanceof ApiError && refreshError.status === 401) {
           if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
             window.location.href = '/login';
           }
-        } else {
-          onRefreshed(accessToken);
         }
-
         throw refreshError;
-      } finally {
-        isRefreshing = false;
       }
+
+      if (newToken) {
+        return await executeRequest<T>(path, options);
+      }
+
+      throw error;
     }
     throw error;
   }

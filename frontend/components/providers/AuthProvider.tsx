@@ -11,6 +11,7 @@ import {
   clearStoredTokens,
   isCapacitor,
   ApiError,
+  refreshAccessToken,
 } from '@/lib/api/client';
 import type { User } from '@/types/auth';
 
@@ -88,11 +89,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
 
-      const tokenResp = await authApi.refresh();
-      setAccessToken(tokenResp.access_token);
-
-      // Persist rotated tokens (Capacitor)
-      saveCapacitorTokens(tokenResp.refresh_token, tokenResp.csrf_token);
+      await refreshAccessToken();
 
       const currentUser = await authApi.me();
       setUser(currentUser);
