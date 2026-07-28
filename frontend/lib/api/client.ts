@@ -2,7 +2,11 @@ import type { ApiEnvelope } from '@/types/api';
 
 export const API_BASE_URL = 'https://leemitly.onrender.com/api/v1';
 
-const DEFAULT_TIMEOUT_MS = 60_000;
+/**
+ * Timeout per attempt. Render.com free-tier can take 30-60s to cold-start,
+ * so we give each attempt 90 seconds before giving up.
+ */
+const DEFAULT_TIMEOUT_MS = 90_000;
 
 /** Typed error surfaced to hooks/components. */
 export class ApiError extends Error {
