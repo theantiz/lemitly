@@ -9,6 +9,7 @@ import {
   getStoredRefreshToken,
   clearStoredTokens,
   isCapacitor,
+  ApiError,
 } from '@/lib/api/client';
 import type { User } from '@/types/auth';
 
@@ -25,16 +26,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   /**
-   * checkAuth — called on app startup.
+   * checkAuth — called on app startup to restore session.
    *
-   * Browser path:  POST /auth/refresh (uses httpOnly refresh cookie)
-   * Capacitor path: same endpoint but with x-refresh-token header
-   *                 (persisted in localStorage for up to 20 days)
+   * IMPORTANT: Only clear stored tokens on 401 Unauthorized.
+   * Network errors / timeouts / cold-starts should NOT log the user out —
+   * they are transient and the token is still valid.
    */
   const checkAuth = useCallback(async () => {
     setIsLoading(true);
 
-    // Capacitor: if no stored refresh token, skip → user not logged in
+    // Capacitor: if nothing stored, skip immediately — user never logged in
     if (isCapacitor() && !getStoredRefreshToken()) {
       setIsLoading(false);
       return;
@@ -51,10 +52,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       const currentUser = await authApi.me();
       setUser(currentUser);
-    } catch {
-      setAccessToken(null);
-      clearStoredTokens();
-      setUser(null);
+    } catch (err) {
+      // ── Only invalidate the session for a real 401 (token expired/revoked)
+      // Network errors, timeouts, server errors, etc. keep the session alive
+      // so a Render.com cold-start doesn't log the user out permanently.
+      const is401 =
+        err instanceof ApiError && err.status === 401;
+
+      if (is401) {
+        // Token is genuinely invalid — clear everything
+        setAccessToken(null);
+        clearStoredTokens();
+        setUser(null);
+      }
+      // For any other error: leave state as-is (user stays "not yet authed"
+      // until a retry or the next page they visit triggers another check)
     } finally {
       setIsLoading(false);
     }
