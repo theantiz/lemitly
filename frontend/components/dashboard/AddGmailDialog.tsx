@@ -207,16 +207,6 @@ export function AddGmailDialog({
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                         {provider.cooldownDays}d
                       </span>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium',
-                          checked
-                            ? 'border-primary/30 bg-primary/10 text-foreground'
-                            : 'border-border bg-background/50 text-muted-foreground'
-                        )}
-                      >
-                        {checked ? 'On' : 'Off'}
-                      </span>
                     </label>
                   );
                 })}
