@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ProviderLogo } from '@/components/providers/ProviderLogo';
-import { StatusBadge } from './StatusBadge';
 import { Countdown } from './Countdown';
 import { AnimatedProgressBar } from './AnimatedProgressBar';
 import { getProviderAccent } from '@/constants/providers';
@@ -58,7 +57,7 @@ export function ProviderCard({
         isTombstoned && 'opacity-50 grayscale pointer-events-none'
       )}
     >
-      {/* Row 1 — Provider name + status */}
+      {/* Row 1 — Provider name */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -81,7 +80,6 @@ export function ProviderCard({
             </p>
           </div>
         </div>
-        <StatusBadge status={status} />
       </div>
 
       {/* Row 2 — Countdown (primary info) */}
