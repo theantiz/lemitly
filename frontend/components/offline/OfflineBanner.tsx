@@ -28,8 +28,8 @@ export function OfflineBanner() {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: '100%', opacity: 0 }}
         transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-        className="fixed right-4 z-50 flex w-max max-w-[calc(100vw-2rem)] shrink-0 items-center gap-3 whitespace-nowrap rounded-full border border-border/80 bg-card/90 px-4 py-2.5 text-sm font-medium text-foreground shadow-card backdrop-blur-md"
-        style={{ bottom: 'calc(1rem + var(--safe-bottom))' }}
+        className="fixed right-4 z-50 flex w-max shrink-0 items-center gap-3 whitespace-nowrap rounded-full border border-border/80 bg-card/90 px-4 py-2.5 text-sm font-medium text-foreground shadow-card backdrop-blur-md"
+        style={{ bottom: 'calc(1.5rem + var(--safe-bottom))' }}
       >
         {!isOnline ? (
           <>
@@ -38,7 +38,7 @@ export function OfflineBanner() {
           </>
         ) : (
           <>
-            <div className="h-2 w-2 shrink-0 rounded-full bg-primary animate-pulse" />
+            <div className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground animate-pulse" />
             <span>Syncing...</span>
           </>
         )}

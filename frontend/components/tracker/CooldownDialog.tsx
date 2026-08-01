@@ -218,7 +218,7 @@ export function CooldownDialog({
                 >
                   Date
                 </Label>
-                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <Popover open={calendarOpen} onOpenChange={setCalendarOpen} modal={false}>
                   <PopoverTrigger asChild>
                     <Button
                       id="cooldown-date"
@@ -236,6 +236,7 @@ export function CooldownDialog({
                     className="w-auto p-0"
                     align="start"
                     sideOffset={8}
+                    onOpenAutoFocus={(e) => e.preventDefault()}
                   >
                     <CalendarPicker
                       mode="single"
