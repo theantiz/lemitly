@@ -64,7 +64,7 @@ export interface StatItem {
 }
 
 /** Filter options for the account list. */
-export type AccountFilter = 'all' | 'ready' | 'cooling';
+export type AccountFilter = 'all' | 'ready' | 'cooling' | 'codex-ready' | 'antigravity-ready' | 'cursor-ready';
 
 /** Sort options for the account list. */
 export type AccountSort =

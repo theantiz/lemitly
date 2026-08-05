@@ -39,13 +39,23 @@ export function useSearch(accounts: GmailAccount[]): UseSearchResult {
         })
       : accounts;
 
-    // 2. Filter: ready / cooling
+    // 2. Filter: ready / cooling / provider-ready
     const filteredByStatus = searched.filter((account) => {
       if (filter === 'all') return true;
       const hasReady = account.trackers.some((t) => t.status === 'ready');
       const hasCooling = account.trackers.some((t) => t.status === 'cooling');
+      
       if (filter === 'ready') return hasReady;
       if (filter === 'cooling') return hasCooling;
+      if (filter === 'codex-ready') {
+        return account.trackers.some((t) => t.provider.id === 'codex' && t.status === 'ready');
+      }
+      if (filter === 'antigravity-ready') {
+        return account.trackers.some((t) => t.provider.id === 'antigravity' && t.status === 'ready');
+      }
+      if (filter === 'cursor-ready') {
+        return account.trackers.some((t) => t.provider.id === 'cursor' && t.status === 'ready');
+      }
       return true;
     });
 

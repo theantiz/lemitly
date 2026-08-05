@@ -39,6 +39,9 @@ const FILTERS: { value: AccountFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'ready', label: 'Ready' },
   { value: 'cooling', label: 'Cooling Down' },
+  { value: 'codex-ready', label: 'Codex Ready' },
+  { value: 'antigravity-ready', label: 'Antigravity Ready' },
+  { value: 'cursor-ready', label: 'Cursor Ready' },
 ];
 
 const SORTS: { value: AccountSort; label: string }[] = [
