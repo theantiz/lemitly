@@ -9,7 +9,12 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # Import the models package so Alembic sees every table in Base.metadata.
 from app import models as app_models
-from app.core.database import Base, get_asyncpg_connect_args, get_database_url
+from app.core.database import (
+    Base,
+    get_asyncpg_connect_args,
+    get_database_url,
+    wait_for_db,
+)
 
 assert app_models.__all__
 
@@ -49,6 +54,10 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
+    # Wait for the database (retries on DNS/connection errors) so that Alembic
+    # doesn't immediately crash the Render deployment on cold starts.
+    await wait_for_db()
+
     configuration = config.get_section(config.config_ini_section, {})
     configuration["sqlalchemy.url"] = get_url()
     connectable = async_engine_from_config(
