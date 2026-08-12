@@ -1,6 +1,8 @@
 import asyncio
 from collections.abc import AsyncGenerator
+import logging
 from pathlib import Path
+import socket
 import ssl
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -8,12 +10,15 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from sqlalchemy import MetaData, text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
+    AsyncEngine,
     async_sessionmaker,
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
 
 from app.core.config import get_settings
+
+logger = logging.getLogger("lemitly.database")
 
 
 NAMING_CONVENTION: dict[str, str] = {
@@ -30,6 +35,14 @@ class Base(DeclarativeBase):
 
 
 settings = get_settings()
+
+# ── Lazy engine singleton ─────────────────────────────────────────────────────
+# The engine is NOT created at import time. Call get_engine() / get_session_factory()
+# to obtain the singleton, which is initialised on first access (i.e. inside the
+# lifespan handler). This prevents the app from dying at startup when DATABASE_URL
+# is temporarily unavailable or misconfigured.
+_engine: AsyncEngine | None = None
+_session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
 def _database_url_without_asyncpg_ssl_options(
@@ -143,40 +156,118 @@ def get_asyncpg_connect_args() -> dict[str, Any]:
     }
 
 
-engine = create_async_engine(
-    get_database_url(),
-    echo=settings.debug,
-    pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
-    pool_timeout=30,
-    pool_recycle=290,
-    connect_args=get_asyncpg_connect_args(),
-)
-AsyncSessionLocal = async_sessionmaker(
-    engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-)
+def get_engine() -> AsyncEngine:
+    """Return (and lazily create) the shared async engine."""
+    global _engine
+    if _engine is None:
+        db_url = get_database_url()
+        host = urlsplit(db_url).hostname or "<unknown>"
+        logger.info("Creating database engine for host: %s", host)
+        _engine = create_async_engine(
+            db_url,
+            echo=settings.debug,
+            pool_pre_ping=True,
+            pool_size=10,
+            max_overflow=20,
+            pool_timeout=30,
+            pool_recycle=290,
+            connect_args=get_asyncpg_connect_args(),
+        )
+    return _engine
+
+
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Return (and lazily create) the shared session factory."""
+    global _session_factory
+    if _session_factory is None:
+        _session_factory = async_sessionmaker(
+            get_engine(),
+            class_=AsyncSession,
+            expire_on_commit=False,
+        )
+    return _session_factory
+
+
+# ---------------------------------------------------------------------------
+# Backwards-compatible module-level names.
+# These are properties in disguise: accessing them triggers lazy init.
+# Code that does ``from app.core.database import AsyncSessionLocal`` will get
+# the factory object once the engine has been created via get_engine().
+# ---------------------------------------------------------------------------
+class _LazySessionLocal:
+    """Proxy that forwards attribute access to the real session factory."""
+
+    def __call__(self, *args: Any, **kwargs: Any):
+        return get_session_factory()(*args, **kwargs)
+
+    def __getattr__(self, name: str):
+        return getattr(get_session_factory(), name)
+
+
+AsyncSessionLocal = _LazySessionLocal()
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, Any]:
-    async with AsyncSessionLocal() as session:
+    async with get_session_factory()() as session:
         yield session
 
 
 async def verify_database_connection() -> int:
-    async with engine.connect() as connection:
+    async with get_engine().connect() as connection:
         result = await connection.execute(text("SELECT 1"))
         return result.scalar_one()
 
 
 async def wait_for_db(max_retries: int = 3) -> None:
+    """Wait for the database to become reachable, with exponential back-off.
+
+    Raises a ``RuntimeError`` with an actionable message after *max_retries*
+    failed attempts.  DNS resolution failures (``socket.gaierror``) are caught
+    explicitly so operators see a clear hint about misconfigured ``DATABASE_URL``
+    rather than a deep SQLAlchemy / asyncpg traceback.
+    """
+    db_url = get_database_url()
+    host = urlsplit(db_url).hostname or "<unknown>"
+
     for attempt in range(1, max_retries + 1):
         try:
             await verify_database_connection()
+            logger.info("Database connection established (host=%s)", host)
             return
-        except Exception as e:
+        except Exception as exc:
+            # Unwrap chained exceptions to find the root cause.
+            root = exc
+            while root.__cause__ is not None:
+                root = root.__cause__
+
+            if isinstance(root, socket.gaierror):
+                logger.error(
+                    "[DB] DNS resolution failed for host '%s' "
+                    "(attempt %d/%d). "
+                    "Check that DATABASE_URL is set correctly in the Render "
+                    "environment and that the database instance is running. "
+                    "Error: %s",
+                    host,
+                    attempt,
+                    max_retries,
+                    root,
+                )
+            else:
+                logger.error(
+                    "[DB] Connection attempt %d/%d failed (host=%s): %s",
+                    attempt,
+                    max_retries,
+                    host,
+                    exc,
+                )
+
             if attempt == max_retries:
-                raise RuntimeError(f"Failed to connect to the database after {max_retries} attempts") from e
-            await asyncio.sleep(2 ** attempt)
+                raise RuntimeError(
+                    f"Failed to connect to the database after {max_retries} attempts "
+                    f"(host={host!r}). "
+                    "Ensure DATABASE_URL is set to a reachable PostgreSQL instance."
+                ) from exc
+
+            backoff = 2 ** attempt
+            logger.info("[DB] Retrying in %ds …", backoff)
+            await asyncio.sleep(backoff)
